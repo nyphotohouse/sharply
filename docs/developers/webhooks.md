@@ -71,7 +71,7 @@ Read and retain the raw request body in your framework's request handler before 
 
 ## Delivery and retries
 
-Sharply records the event and matching per-target deliveries in the same database transaction as the publication change. Delivery starts promptly after that change. A five-minute scheduled sweep recovers pending work if immediate dispatch is interrupted.
+Sharply records the event and matching per-target deliveries in the same database transaction as the publication change. Delivery starts promptly after that change. A five-minute scheduled sweep recovers pending work if immediate dispatch is interrupted. Workers claim delivery rows in a transaction with `FOR UPDATE OF` an unqualified delivery-table alias and `SKIP LOCKED`, so concurrent workers skip deliveries already being claimed without locking the joined event, target, or user rows.
 
 A 2xx response marks the delivery successful. Network failures and non-2xx responses are failures. Sharply makes at most two retries after the initial attempt, with five minutes between attempts. Delivery is at least once, so endpoints should be idempotent. Redirects are not followed.
 

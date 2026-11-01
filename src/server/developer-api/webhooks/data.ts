@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "~/server/db";
 import {
   developerWebhookDeliveries,
@@ -315,10 +316,12 @@ export async function claimDueDeveloperWebhookDeliveries(params: {
   limit: number;
 }) {
   return db.transaction(async (tx) => {
+    // PostgreSQL requires an unqualified relation name in FOR UPDATE OF.
+    const deliveries = alias(developerWebhookDeliveries, "webhook_delivery");
     const candidates = await tx
       .select({
-        id: developerWebhookDeliveries.id,
-        attemptCount: developerWebhookDeliveries.attemptCount,
+        id: deliveries.id,
+        attemptCount: deliveries.attemptCount,
         targetId: developerWebhookTargets.id,
         userId: developerWebhookTargets.userId,
         userAccessEnabled: users.developerAccessEnabled,
@@ -328,31 +331,31 @@ export async function claimDueDeveloperWebhookDeliveries(params: {
           developerWebhookTargets.signingSecretCiphertext,
         payload: developerWebhookEvents.payload,
       })
-      .from(developerWebhookDeliveries)
+      .from(deliveries)
       .innerJoin(
         developerWebhookEvents,
-        eq(developerWebhookDeliveries.eventId, developerWebhookEvents.id),
+        eq(deliveries.eventId, developerWebhookEvents.id),
       )
       .innerJoin(
         developerWebhookTargets,
-        eq(developerWebhookDeliveries.targetId, developerWebhookTargets.id),
+        eq(deliveries.targetId, developerWebhookTargets.id),
       )
       .innerJoin(users, eq(developerWebhookTargets.userId, users.id))
       .where(
         or(
           and(
-            eq(developerWebhookDeliveries.status, "PENDING"),
-            lte(developerWebhookDeliveries.nextAttemptAt, params.now),
+            eq(deliveries.status, "PENDING"),
+            lte(deliveries.nextAttemptAt, params.now),
           ),
           and(
-            eq(developerWebhookDeliveries.status, "PROCESSING"),
-            lt(developerWebhookDeliveries.lockedAt, params.staleLockBefore),
+            eq(deliveries.status, "PROCESSING"),
+            lt(deliveries.lockedAt, params.staleLockBefore),
           ),
         ),
       )
-      .orderBy(asc(developerWebhookDeliveries.nextAttemptAt))
+      .orderBy(asc(deliveries.nextAttemptAt))
       .limit(params.limit)
-      .for("update", { of: developerWebhookDeliveries, skipLocked: true });
+      .for("update", { of: deliveries, skipLocked: true });
 
     if (candidates.length === 0) return [];
 
