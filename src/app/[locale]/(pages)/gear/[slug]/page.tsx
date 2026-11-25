@@ -125,7 +125,6 @@ export default async function GearPage({ params }: GearPageProps) {
 
   if (!item) return notFound();
 
-  const hasMpbPrice = item.mpbMaxPriceUsdCents != null;
   const regionalDisplayName = GetGearDisplayName(
     {
       name: item.name,
@@ -300,7 +299,6 @@ export default async function GearPage({ params }: GearPageProps) {
             }}
             initialMarket={market}
             initialExchangeRates={exchangeRates}
-            hasMpbPrice={hasMpbPrice}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {isHallOfFameItem ? <HallOfFameBadge /> : null}

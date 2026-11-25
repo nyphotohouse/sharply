@@ -1,7 +1,15 @@
 "use client";
 
-import { getItemDisplayPrice, PRICE_FALLBACK_TEXT } from "~/lib/mapping";
-import type { ExchangeRates, PriceMarket } from "~/lib/pricing/display-price";
+import { useTranslations } from "next-intl";
+import {
+  formatDisplayPrice,
+  PRICE_FALLBACK_TEXT,
+} from "~/lib/mapping/price-map";
+import {
+  getDisplayPrice,
+  type ExchangeRates,
+  type PriceMarket,
+} from "~/lib/pricing/display-price";
 import { usePriceView } from "~/lib/pricing/use-price-view";
 import type { GearItem } from "~/types/gear";
 import { ApproximatePriceText } from "./approximate-price-text";
@@ -21,7 +29,6 @@ type GearPriceDisplayProps = {
   slug: string;
   initialMarket: PriceMarket;
   initialExchangeRates?: ExchangeRates | null;
-  hasMpbPrice: boolean;
 };
 
 export function GearPriceDisplay({
@@ -30,20 +37,14 @@ export function GearPriceDisplay({
   slug,
   initialMarket,
   initialExchangeRates,
-  hasMpbPrice,
 }: GearPriceDisplayProps) {
+  const t = useTranslations("gearDetail");
   const priceView = usePriceView(initialMarket, initialExchangeRates);
-  const priceDisplay = getItemDisplayPrice(priceInput, {
+  const price = getDisplayPrice(priceInput, priceView);
+  const priceDisplay = formatDisplayPrice(price, {
     style: "short",
-    priceView,
+    locale: priceView.locale,
   });
-  const msrpNowDisplay =
-    hasMpbPrice && priceInput.msrpNowUsdCents != null
-      ? getItemDisplayPrice(
-          { msrpNowUsdCents: priceInput.msrpNowUsdCents },
-          { style: "short", priceView },
-        )
-      : null;
 
   return (
     <div className="mt-2 text-lg font-semibold sm:text-2xl">
@@ -56,11 +57,9 @@ export function GearPriceDisplay({
       ) : (
         <>
           <ApproximatePriceText value={priceDisplay} />
-          {msrpNowDisplay ? (
-            <span className="text-muted-foreground ml-2 text-sm font-normal sm:text-lg">
-              / <ApproximatePriceText value={msrpNowDisplay} />
-            </span>
-          ) : null}
+          <span className="text-muted-foreground ml-2 text-sm font-normal sm:text-lg">
+            [{t(price.condition === "USED" ? "priceUsed" : "priceMsrp")}]
+          </span>
         </>
       )}
     </div>

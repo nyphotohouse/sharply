@@ -213,6 +213,8 @@
     "latestReviewsTitle": "最新レビュー"
   },
   "gearDetail": {
+    "priceUsed": "中古",
+    "priceMsrp": "メーカー希望小売価格",
     "usedPriceManagement": {
       "noResultYet": "結果はまだありません",
       "fetching": "取得中…",
