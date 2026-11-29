@@ -42,6 +42,7 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+  const imageUrl = `/api/og/news?${new URLSearchParams({ locale, slug })}`;
   return buildLocalizedMetadata(
     `/news/${slug}`,
     {
@@ -51,11 +52,13 @@ export async function generateMetadata({
         type: "article",
         title: `${page.title}`,
         description: page.excerpt ?? "",
+        images: [imageUrl],
       },
       twitter: {
         card: "summary_large_image",
         title: `${page.title}`,
         description: page.excerpt ?? "",
+        images: [imageUrl],
       },
     },
     locale,

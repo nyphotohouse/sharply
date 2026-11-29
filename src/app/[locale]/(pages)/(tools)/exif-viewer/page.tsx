@@ -14,6 +14,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "nav" });
   const title = t("toolExifViewerTitle");
   const description = t("toolExifViewerDescription");
+  const imageUrl = `/api/og/exif-viewer?${new URLSearchParams({ locale })}`;
   return buildLocalizedMetadata(
     "/exif-viewer",
     {
@@ -33,11 +34,13 @@ export async function generateMetadata({
         type: "website",
         title,
         description,
+        images: [imageUrl],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
+        images: [imageUrl],
       },
     },
     locale,

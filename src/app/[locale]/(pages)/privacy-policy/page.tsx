@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ScrollProgress } from "~/components/ui/skiper-ui/scroll-progress";
-import { buildLocalizedMetadata } from "~/lib/seo/metadata";
+import { buildLegalMetadata } from "~/lib/seo/legal-og";
 
 export async function generateMetadata({
   params,
@@ -9,16 +9,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return buildLocalizedMetadata(
-    "/privacy-policy",
-    {
-      title: "Privacy Policy",
-      openGraph: {
-        title: "Privacy Policy",
-      },
-    },
-    locale,
-  );
+  return buildLegalMetadata("privacy-policy", locale);
 }
 
 export default async function PrivacyPolicyPage() {

@@ -29,11 +29,15 @@ live in `src/lib/seo/` and `src/app/sitemap.ts` / `src/app/robots.ts`.
   reviews use a localized review title and summary. News posts and learn
   articles use the editorial title and excerpt, falling back to their
   localized section metadata when an excerpt is missing. These image routes
-  provide matching Open Graph and Twitter cards.
+  provide matching Open Graph and Twitter cards. The news index and news articles explicitly
+  reference the same image API URL for both tags.
+- Privacy Policy and Terms of Service use the shared card with their localized
+  page titles and `sharplyphoto.com`.
 - Compare cards resolve the selected gear slugs from the share URL and display
   the two gear names on separate lines with “vs” after the first name. The
   EXIF Viewer and Instagram Post Builder use their localized tool titles and
-  descriptions. The Focal Length Reference keeps its existing custom image.
+  descriptions and explicitly point both social tags to their image API routes.
+  The Focal Length Reference keeps its existing custom image.
 - ImageResponse uses the local dither background as a data URL and loads the
   Archivo fonts for consistent output.
 
