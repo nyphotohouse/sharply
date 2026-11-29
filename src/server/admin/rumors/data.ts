@@ -98,28 +98,27 @@ export async function redirectRumoredGearData(params: {
       });
     }
 
-    await tx
+    const updated = await tx
       .update(gear)
       .set({
         redirectGearId: target.id,
         publicationState: GEAR_PUBLICATION_STATES.HIDDEN,
         updatedAt: new Date(),
       })
-      .where(eq(gear.id, rumor.id));
+      .where(
+        and(
+          eq(gear.id, rumor.id),
+          eq(gear.publicationState, GEAR_PUBLICATION_STATES.RUMORED),
+        ),
+      )
+      .returning({ id: gear.id });
+
+    if (updated.length === 0) {
+      throw Object.assign(new Error("Rumored gear item not found"), {
+        status: 404,
+      });
+    }
 
     return { sourceSlug: rumor.slug, targetSlug: target.slug };
   });
-}
-
-export async function assertRumoredGearDeletableData(gearId: string) {
-  const [row] = await db
-    .select({ publicationState: gear.publicationState })
-    .from(gear)
-    .where(eq(gear.id, gearId))
-    .limit(1);
-  if (row?.publicationState !== GEAR_PUBLICATION_STATES.RUMORED) {
-    throw Object.assign(new Error("Rumored gear item not found"), {
-      status: 404,
-    });
-  }
 }

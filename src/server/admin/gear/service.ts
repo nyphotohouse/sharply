@@ -819,8 +819,9 @@ export async function clearGearRightViewService(params: {
   return setGearRightViewService({ ...params, rightViewUrl: null });
 }
 
-export async function deleteGearService(
+async function deleteGearWithExpectedState(
   gearId: string,
+  expectedPublicationState?: typeof GEAR_PUBLICATION_STATES.RUMORED,
 ): Promise<DeleteGearResult> {
   const session = await getSessionOrThrow();
   if (!requireRole(session.user, ["ADMIN"])) {
@@ -828,15 +829,23 @@ export async function deleteGearService(
   }
 
   const deleted = await db.transaction(async (tx) => {
-    const existing = await tx
-      .select({ id: gear.id })
+    const existingQuery = tx
+      .select({ id: gear.id, publicationState: gear.publicationState })
       .from(gear)
       .where(eq(gear.id, gearId))
       .limit(1);
+    const existing = expectedPublicationState
+      ? await existingQuery.for("update")
+      : await existingQuery;
 
-    const capturedId = existing[0]?.id;
-    if (!capturedId) {
+    const captured = existing[0];
+    if (!captured) {
       throw Object.assign(new Error("Gear not found"), { status: 404 });
+    }
+    if (expectedPublicationState && captured.publicationState !== expectedPublicationState) {
+      throw Object.assign(new Error("Rumored gear item not found"), {
+        status: 404,
+      });
     }
 
     try {
@@ -845,7 +854,7 @@ export async function deleteGearService(
         await auditTx.insert(auditLogs).values({
           action: "GEAR_DELETE",
           actorUserId: session.user.id,
-          gearId: capturedId,
+          gearId: captured.id,
         });
       });
     } catch {
@@ -857,6 +866,18 @@ export async function deleteGearService(
 
   invalidateDeveloperApiCatalogCache();
   return deleted;
+}
+
+export async function deleteGearService(
+  gearId: string,
+): Promise<DeleteGearResult> {
+  return deleteGearWithExpectedState(gearId);
+}
+
+export async function deleteRumoredGearService(
+  gearId: string,
+): Promise<DeleteGearResult> {
+  return deleteGearWithExpectedState(gearId, GEAR_PUBLICATION_STATES.RUMORED);
 }
 
 export type LensOpticsBackfillCandidateItem = LensOpticsBackfillCandidateRow & {

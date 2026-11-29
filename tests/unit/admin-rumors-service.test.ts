@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   fetchRumoredGearData: vi.fn(),
   redirectRumoredGearData: vi.fn(),
-  assertRumoredGearDeletableData: vi.fn(),
-  deleteGearService: vi.fn(),
+  deleteRumoredGearService: vi.fn(),
   session: { user: { role: "ADMIN" as string } },
 }));
 
@@ -13,12 +12,11 @@ vi.mock("~/server/auth", () => ({
   getSessionOrThrow: vi.fn(async () => mocks.session),
 }));
 vi.mock("~/server/admin/rumors/data", () => ({
-  assertRumoredGearDeletableData: mocks.assertRumoredGearDeletableData,
   fetchRumoredGearData: mocks.fetchRumoredGearData,
   redirectRumoredGearData: mocks.redirectRumoredGearData,
 }));
 vi.mock("~/server/admin/gear/service", () => ({
-  deleteGearService: mocks.deleteGearService,
+  deleteRumoredGearService: mocks.deleteRumoredGearService,
 }));
 
 import {
@@ -32,8 +30,7 @@ describe("admin rumors service", () => {
     mocks.session.user.role = "ADMIN";
     mocks.fetchRumoredGearData.mockReset();
     mocks.redirectRumoredGearData.mockReset();
-    mocks.assertRumoredGearDeletableData.mockReset();
-    mocks.deleteGearService.mockReset();
+    mocks.deleteRumoredGearService.mockReset();
   });
 
   it("allows admins and bounds the rumor list query", async () => {
@@ -66,15 +63,12 @@ describe("admin rumors service", () => {
     });
   });
 
-  it("deletes only after confirming the item is still rumored", async () => {
-    mocks.deleteGearService.mockResolvedValue({ slug: "old-camera" });
+  it("uses the atomic rumored-gear delete path", async () => {
+    mocks.deleteRumoredGearService.mockResolvedValue({ slug: "old-camera" });
 
     await deleteRumoredGearAdmin("rumor-id");
 
-    expect(mocks.assertRumoredGearDeletableData).toHaveBeenCalledWith(
-      "rumor-id",
-    );
-    expect(mocks.deleteGearService).toHaveBeenCalledWith("rumor-id");
+    expect(mocks.deleteRumoredGearService).toHaveBeenCalledWith("rumor-id");
   });
 
   it("rejects non-admin access before reading or mutating data", async () => {
@@ -93,8 +87,7 @@ describe("admin rumors service", () => {
     ).rejects.toMatchObject({ status: 401 });
     expect(mocks.fetchRumoredGearData).not.toHaveBeenCalled();
     expect(mocks.redirectRumoredGearData).not.toHaveBeenCalled();
-    expect(mocks.assertRumoredGearDeletableData).not.toHaveBeenCalled();
-    expect(mocks.deleteGearService).not.toHaveBeenCalled();
+    expect(mocks.deleteRumoredGearService).not.toHaveBeenCalled();
   });
 
   it("rejects invalid pagination and redirect input", async () => {

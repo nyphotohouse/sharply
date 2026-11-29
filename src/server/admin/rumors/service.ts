@@ -3,9 +3,8 @@ import "server-only";
 import { z } from "zod";
 import { requireRole } from "~/lib/auth/auth-helpers";
 import { getSessionOrThrow } from "~/server/auth";
-import { deleteGearService } from "~/server/admin/gear/service";
+import { deleteRumoredGearService } from "~/server/admin/gear/service";
 import {
-  assertRumoredGearDeletableData,
   fetchRumoredGearData,
   redirectRumoredGearData,
   type FetchRumoredGearParams,
@@ -47,6 +46,5 @@ export async function redirectRumoredGearAdmin(input: {
 export async function deleteRumoredGearAdmin(gearId: string) {
   await requireRumorsAdmin();
   const parsedId = z.string().min(1).parse(gearId);
-  await assertRumoredGearDeletableData(parsedId);
-  return deleteGearService(parsedId);
+  return deleteRumoredGearService(parsedId);
 }

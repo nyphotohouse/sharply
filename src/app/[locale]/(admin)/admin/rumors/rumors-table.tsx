@@ -79,7 +79,7 @@ function RumorActions({ row }: { row: RumoredGearRow }) {
         if (!current) return current;
         return {
           items: current.items.filter((item) => item.id !== row.id),
-          totalCount: Math.max(0, current.totalCount - 1),
+          totalCount: current.totalCount,
         };
       },
       { revalidate: true },
@@ -220,12 +220,18 @@ export function RumorsTable() {
     if (query.trim()) params.set("q", query.trim());
     return `/api/admin/rumors/list?${params.toString()}`;
   }, [limit, page, query]);
-  const { data, isLoading, isValidating } = useSWR(key, fetchRumors, {
+  const {
+    data,
+    error,
+    isLoading,
+    isValidating,
+    mutate: revalidate,
+  } = useSWR(key, fetchRumors, {
     keepPreviousData: true,
     revalidateOnFocus: false,
   });
-  const items = data?.items ?? [];
-  const totalCount = data?.totalCount ?? 0;
+  const items = error ? [] : (data?.items ?? []);
+  const totalCount = error ? 0 : (data?.totalCount ?? 0);
   const pageCount = Math.ceil(totalCount / limit);
   const loading = isLoading || isValidating;
   const onPageSizeChange = useCallback((value: string) => {
@@ -278,7 +284,22 @@ export function RumorsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.length ? (
+            {error ? (
+              <TableRow>
+                <TableCell colSpan={5} className="h-24 text-center">
+                  <div className="flex flex-col items-center gap-2">
+                    <span>Could not load rumored items.</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void revalidate()}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : items.length ? (
               items.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>
@@ -309,9 +330,13 @@ export function RumorsTable() {
           </TableBody>
         </Table>
         <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-muted-foreground">
-            Showing {items.length} of {totalCount} rumors
-          </span>
+          {error ? (
+            <span className="text-muted-foreground">Rumors unavailable.</span>
+          ) : (
+            <span className="text-muted-foreground">
+              Showing {items.length} of {totalCount} rumors
+            </span>
+          )}
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

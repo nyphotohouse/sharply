@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   selectRows: [] as unknown[][],
   updateValues: [] as Record<string, unknown>[],
+  updateResults: [] as unknown[][],
   db: {
     transaction: vi.fn(),
     select: vi.fn(),
@@ -41,7 +42,13 @@ import { fetchRumoredGearData } from "~/server/admin/rumors/data";
 function makeTransaction() {
   const update = vi.fn((values: Record<string, unknown>) => {
     mocks.updateValues.push(values);
-    return { where: vi.fn(async () => undefined) };
+    return {
+      where: vi.fn(() => ({
+        returning: vi.fn(async () =>
+          mocks.updateResults.length ? mocks.updateResults.shift() : [{ id: "rumor-id" }],
+        ),
+      })),
+    };
   });
   const tx = {
     select: vi.fn(() => ({
@@ -54,7 +61,7 @@ function makeTransaction() {
     update: vi.fn(() => ({ set: update })),
   };
   mocks.db.transaction.mockImplementation(async (callback: unknown) =>
-    (callback as (tx: typeof tx) => Promise<unknown>)(tx),
+    (callback as (transaction: unknown) => Promise<unknown>)(tx),
   );
   return { tx, update };
 }
@@ -63,6 +70,7 @@ describe("redirectRumoredGearData", () => {
   beforeEach(() => {
     mocks.selectRows = [];
     mocks.updateValues = [];
+    mocks.updateResults = [];
     mocks.db.transaction.mockReset();
     mocks.db.select.mockReset();
   });
@@ -170,5 +178,22 @@ describe("redirectRumoredGearData", () => {
     await expect(
       redirectRumoredGearData({ rumorId: "same", targetGearId: "same" }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("rejects a concurrent redirect if the rumor is no longer rumored", async () => {
+    const { update } = makeTransaction();
+    mocks.selectRows = [
+      [{ id: "rumor-id", slug: "old-camera", publicationState: "RUMORED" }],
+      [{ id: "target-id", slug: "new-camera" }],
+    ];
+    mocks.updateResults = [[]];
+
+    await expect(
+      redirectRumoredGearData({
+        rumorId: "rumor-id",
+        targetGearId: "target-id",
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(update).toHaveBeenCalledTimes(1);
   });
 });
