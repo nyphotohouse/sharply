@@ -21,19 +21,15 @@ export function withDefaultOgImages(
     resolvedLocale,
   );
 
+  const { openGraph, twitter } = metadata;
+
   return {
     ...metadata,
-    openGraph: metadata.openGraph
-      ? {
-          ...metadata.openGraph,
-          images: metadata.openGraph.images ?? [defaultImage],
-        }
-      : undefined,
-    twitter: metadata.twitter
-      ? {
-          ...metadata.twitter,
-          images: metadata.twitter.images ?? [defaultImage],
-        }
-      : undefined,
+    ...(openGraph && {
+      openGraph: { ...openGraph, images: openGraph.images ?? [defaultImage] },
+    }),
+    ...(twitter && {
+      twitter: { ...twitter, images: twitter.images ?? [defaultImage] },
+    }),
   };
 }
