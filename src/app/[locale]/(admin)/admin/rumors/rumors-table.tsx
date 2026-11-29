@@ -52,7 +52,7 @@ import {
   actionDeleteRumoredGear,
   actionRedirectRumoredGear,
 } from "~/server/admin/rumors/actions";
-import type { RumoredGearRow } from "~/server/admin/rumors/data";
+import type { RumoredGearRow } from "~/types/admin-rumors";
 
 const PAGE_SIZES = [10, 20, 50, 100] as const;
 

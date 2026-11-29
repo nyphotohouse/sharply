@@ -5,13 +5,13 @@ import { GEAR_PUBLICATION_STATES } from "~/lib/gear/publication-state";
 import { normalizeFuzzyTokens } from "~/lib/utils/fuzzy";
 import { db } from "~/server/db";
 import { brands, gear } from "~/server/db/schema";
+export type { RumoredGearRow } from "~/types/admin-rumors";
 
 export interface FetchRumoredGearParams {
   limit: number;
   offset: number;
   q?: string;
 }
-
 const rumorSelect = {
   id: gear.id,
   name: gear.name,
@@ -123,7 +123,3 @@ export async function assertRumoredGearDeletableData(gearId: string) {
     });
   }
 }
-
-export type RumoredGearRow = Awaited<
-  ReturnType<typeof fetchRumoredGearData>
->["items"][number];
