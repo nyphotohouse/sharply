@@ -15,14 +15,21 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "trendingPage" });
 
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+  const imageUrl = `/api/og/trending?${new URLSearchParams({ locale })}`;
+
   return buildLocalizedMetadata(
     "/lists/trending",
     {
-      title: t("metaTitle"),
-      description: t("metaDescription"),
-      openGraph: {
-        title: t("metaTitle"),
-        description: t("metaDescription"),
+      title,
+      description,
+      openGraph: { title, description, images: [imageUrl] },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imageUrl],
       },
     },
     locale,

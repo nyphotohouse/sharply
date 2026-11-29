@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { LocaleLink } from "~/components/locale-link";
 import { ScrollProgress } from "~/components/ui/skiper-ui/scroll-progress";
-import { buildLocalizedMetadata } from "~/lib/seo/metadata";
+import { buildLegalMetadata } from "~/lib/seo/legal-og";
 
 export async function generateMetadata({
   params,
@@ -10,16 +10,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return buildLocalizedMetadata(
-    "/terms-of-service",
-    {
-      title: "Terms of Service",
-      openGraph: {
-        title: "Terms of Service",
-      },
-    },
-    locale,
-  );
+  return buildLegalMetadata("terms-of-service", locale);
 }
 
 export default async function TermsOfServicePage() {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import DiscordBanner from "~/components/discord-banner";
@@ -14,16 +15,23 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "nav" });
+  const title = t("contact");
+  const description =
+    "Get in touch with Sharply for questions, corrections, partnership requests, or thoughtful feedback.";
+  const imageUrl = `/api/og/contact?${new URLSearchParams({ locale })}`;
+
   return buildLocalizedMetadata(
     "/contact",
     {
-      title: "Contact",
-      description:
-        "Get in touch with Sharply for questions, corrections, partnership requests, or thoughtful feedback.",
-      openGraph: {
-        title: "Contact",
-        description:
-          "Get in touch with Sharply for questions, corrections, partnership requests, or thoughtful feedback.",
+      title,
+      description,
+      openGraph: { title, description, images: [imageUrl] },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imageUrl],
       },
     },
     locale,

@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Sharplyを検索",
     "dialogDescription": "機材を検索し、最適な一致を開くか、2つの項目を比較します。",
-    "ogSearchSubtitle": "sharplyphoto.comで「{query}」やその他の機材を検索。",
     "inputPlaceholder": "Sharplyを検索",
     "clearSearch": "検索をクリア",
     "searchFor": "「{query}」を検索",

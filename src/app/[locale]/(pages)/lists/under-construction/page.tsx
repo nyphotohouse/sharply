@@ -27,14 +27,22 @@ export async function generateMetadata({
     namespace: "underConstructionPage",
   });
 
+  const nav = await getTranslations({ locale, namespace: "nav" });
+  const title = nav("gearContributeTitle");
+  const description = nav("gearContributeDescription");
+  const imageUrl = `/api/og/under-construction?${new URLSearchParams({ locale })}`;
+
   return buildLocalizedMetadata(
     "/lists/under-construction",
     {
       title: t("metaTitle"),
       description: t("metaDescription"),
-      openGraph: {
-        title: t("metaTitle"),
-        description: t("metaDescription"),
+      openGraph: { title, description, images: [imageUrl] },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imageUrl],
       },
     },
     locale,

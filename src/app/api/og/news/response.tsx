@@ -8,8 +8,10 @@ export async function createNewsOgImage(locale: string, slug: string) {
     getTranslations({ locale, namespace: "newsPage" }),
   ]);
 
+  if (!page) return new Response(null, { status: 404 });
+
   return renderOgImage({
-    title: page?.title ?? t("metaTitle"),
-    subtitle: page?.excerpt || t("metaDescription"),
+    title: page.title,
+    subtitle: page.excerpt || t("metaDescription"),
   });
 }

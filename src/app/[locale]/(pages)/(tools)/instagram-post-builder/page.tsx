@@ -12,6 +12,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "nav" });
   const title = t("toolInstagramPostBuilderTitle");
   const description = t("toolInstagramPostBuilderDescription");
+  const imageUrl = `/api/og/instagram-post-builder?${new URLSearchParams({ locale })}`;
   return buildLocalizedMetadata(
     "/instagram-post-builder",
     {
@@ -20,11 +21,13 @@ export async function generateMetadata({
       openGraph: {
         title,
         description,
+        images: [imageUrl],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
+        images: [imageUrl],
       },
     },
     locale,

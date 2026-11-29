@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Search Sharply",
     "dialogDescription": "Search for gear, open the best match, or compare two items.",
-    "ogSearchSubtitle": "Search for “{query}” and other gear on sharplyphoto.com.",
     "inputPlaceholder": "Search Sharply",
     "clearSearch": "Clear search",
     "searchFor": "Search for “{query}”",

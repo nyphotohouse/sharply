@@ -28,12 +28,12 @@ const pageOptions: PreviewOption[] = [
   },
   {
     id: "search-cameras",
-    label: "Camera search",
-    path: "/search?q=compact+full-frame",
+    label: "Search",
+    path: "/search",
     content: {
-      title: "“compact full-frame”",
+      title: "Search Sharply",
       subtitle:
-        "Search for “compact full-frame” and other gear on sharplyphoto.com.",
+        "Search for gear, open the best match, or compare two items.",
     },
   },
   {
