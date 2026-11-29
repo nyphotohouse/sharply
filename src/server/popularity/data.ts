@@ -22,7 +22,10 @@ import type {
   TrendingEntry,
   TrendingFiltersInput,
 } from "~/types/popularity";
-import { getGearDisplayImageSql } from "~/server/gear/display-image";
+import {
+  buildRootBrowseVisibilityClause,
+  getGearDisplayImageSql,
+} from "~/server/gear/display-image";
 
 const MIN_TRENDING_SCORE = 1;
 
@@ -80,6 +83,7 @@ export async function getTrendingData(
     timeframe,
     String(limit),
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
     String(offset ?? 0),
@@ -109,6 +113,7 @@ export async function getTrendingData(
       ];
       // Optional scoping filters
       if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+      else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
       if (filters.mountId)
         conditions.push(buildGearMountClause(filters.mountId));
       if (filters.gearType)
@@ -206,6 +211,7 @@ export async function getLiveTrendingSnapshot(
     currentUtcDate,
     String(limit),
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
     String(offset ?? 0),
@@ -226,6 +232,7 @@ export async function getLiveTrendingSnapshot(
         buildPublishedGearClause(),
       ];
       if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+      else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
       if (filters.mountId)
         conditions.push(buildGearMountClause(filters.mountId));
       if (filters.gearType)
@@ -317,6 +324,7 @@ export async function getTrendingTotalCount(
     "pop-trending-count",
     timeframe,
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
   ];
@@ -340,6 +348,7 @@ export async function getTrendingTotalCount(
         ${gearPopularityWindows.reviewSubmitsSum} * 2.5
       )`;
       if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+      else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
       if (filters.mountId)
         conditions.push(buildGearMountClause(filters.mountId));
       if (filters.gearType)

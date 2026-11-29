@@ -33,6 +33,11 @@ Notes:
 - 2 segments: Brand + category browse (always-on filters and mount chips).
 - 3 segments: Brand + category + mount minimal list.
 
+The root hub shows gear in Trending and Latest Releases when it has a display
+image or its brand has a configured sort order. A lens top view counts as a
+display image when the front thumbnail is missing. After visitors choose a
+brand, its published gear appears regardless of image availability.
+
 ## Filters (via query params)
 
 - `sort` (browse): `newest` (default for cameras/brand/all lens pages), `focal_length` (default for lens mount pages), `price_asc`, `price_desc`, `popularity` (no `relevance` on browse)

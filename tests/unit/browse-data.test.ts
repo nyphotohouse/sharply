@@ -2,6 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
+  whereClauses: [] as unknown[],
   orderByClauses: [] as unknown[][],
 }));
 
@@ -9,7 +10,10 @@ function createSelectBuilder() {
   const builder = {
     from: vi.fn(() => builder),
     leftJoin: vi.fn(() => builder),
-    where: vi.fn(() => builder),
+    where: vi.fn((clause: unknown) => {
+      state.whereClauses.push(clause);
+      return builder;
+    }),
     orderBy: vi.fn((...clauses: unknown[]) => {
       state.orderByClauses.push(clauses);
       return builder;
@@ -82,5 +86,43 @@ describe("browse newest ordering", () => {
     expect(orderBy?.[0]?.sql).toContain('"announced_date"');
     expect(orderBy?.[1]?.sql).toContain('"announce_date_precision"');
     expect(orderBy?.[2]?.sql).toContain('"created_at" desc');
+  });
+});
+
+describe("root browse visibility", () => {
+  beforeEach(() => {
+    state.whereClauses = [];
+  });
+
+  it("uses the same image-or-priority predicate for the feed, list, and list total", async () => {
+    await getReleaseOrderedGearPage({ limit: 12, offset: 12 });
+    await searchGear({
+      rootBrowse: true,
+      filters: { sort: "newest", page: 2, perPage: 12 },
+    });
+
+    const clauses = state.whereClauses.map(
+      (clause) => dialect.sqlToQuery(clause as never).sql,
+    );
+    expect(clauses).toHaveLength(3);
+    expect(clauses[0]).toContain("NULLIF(CASE");
+    expect(clauses[0]).toContain('"thumbnail_url"');
+    expect(clauses[0]).toContain('"top_view_url"');
+    expect(clauses[0]).toContain("OR EXISTS");
+    expect(clauses[0]).toContain('"sort_order" IS NOT NULL');
+    expect(clauses[1]).toBe(clauses[0]);
+    expect(clauses[2]).toBe(clauses[0]);
+  });
+
+  it("leaves brand feeds, brand lists, and generic search without the root predicate", async () => {
+    await getReleaseOrderedGearPage({ limit: 12, brandSlug: "nisi" });
+    const filters = { sort: "newest", page: 1, perPage: 12 } as const;
+    await searchGear({ brandId: "brand-id", filters });
+    await searchGear({ filters });
+
+    expect(state.whereClauses).toHaveLength(5);
+    for (const clause of state.whereClauses) {
+      expect(dialect.sqlToQuery(clause as never).sql).not.toContain('"sort_order"');
+    }
   });
 });
