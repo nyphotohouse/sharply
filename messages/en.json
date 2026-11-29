@@ -71,6 +71,7 @@
   "search": {
     "dialogTitle": "Search Sharply",
     "dialogDescription": "Search for gear, open the best match, or compare two items.",
+    "ogSearchSubtitle": "Search for “{query}” and other gear on sharplyphoto.com.",
     "inputPlaceholder": "Search Sharply",
     "clearSearch": "Clear search",
     "searchFor": "Search for “{query}”",
@@ -1589,6 +1590,7 @@
     "listNotFound": "List not found",
     "sharplyMember": "Sharply member",
     "listByOwner": "{list} by {owner}",
+    "sharedByOwner": "Shared by {owner}",
     "sharedGearListFromOwner": "Shared gear list from {owner}",
     "currentlyUnpublished": "This shared list is currently unpublished.",
     "unpublishedByOwner": "This list has been unpublished by its owner."

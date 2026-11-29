@@ -58,12 +58,26 @@ export async function generateMetadata({
   const meta = await buildSeo({ segments });
   const pathname =
     segments.length > 0 ? `/browse/${segments.join("/")}` : "/browse";
+  const imagePath =
+    segments.length > 0
+      ? `/api/og/browse/${segments.map(encodeURIComponent).join("/")}`
+      : "/api/og/browse";
   return buildLocalizedMetadata(
     pathname,
     {
       title: meta.title,
       description: meta.description,
-      openGraph: { title: meta.title, description: meta.description },
+      openGraph: {
+        title: meta.title,
+        description: meta.description,
+        images: [{ url: imagePath, width: 1200, height: 630, alt: meta.title }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: meta.title,
+        description: meta.description,
+        images: [imagePath],
+      },
     },
     locale,
   );

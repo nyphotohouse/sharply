@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "~/auth";
 import { SidebarInset,SidebarProvider } from "~/components/ui/sidebar";
 import { requireRole } from "~/lib/auth/auth-helpers";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import { fetchNotificationsForUser } from "~/server/notifications/service";
 import { SiteHeader } from "./admin-header";
 import { AppSidebar } from "./sidebar";
@@ -12,18 +13,28 @@ import { AppSidebar } from "./sidebar";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: {
-    default: "Admin",
-    template: "%s | Admin | Sharply",
-  },
-  openGraph: {
-    title: {
-      default: "Admin",
-      template: "%s | Admin | Sharply",
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return withDefaultOgImages(
+    {
+      title: {
+        default: "Admin",
+        template: "%s | Admin | Sharply",
+      },
+      openGraph: {
+        title: {
+          default: "Admin",
+          template: "%s | Admin | Sharply",
+        },
+      },
     },
-  },
-};
+    locale,
+  );
+}
 
 export default async function AdminLayout({
   children,

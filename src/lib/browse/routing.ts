@@ -44,12 +44,25 @@ export function formatScopeTitle(params: {
 }): string {
   const brand = params.brandName?.trim() ?? "";
   const cat = params.category ?? null;
-  const mount = params.mountValue ? getMountDisplayName(params.mountValue) : null;
+  const mount = params.mountValue
+    ? getBrowseMountDisplayName(params.brandName, params.mountValue)
+    : null;
 
   if (!brand && !cat) return "Browse Gear";
   if (brand && !cat) return `${brand} Gear`;
   const catLabel = getCategoryLabel(cat!);
   if (brand && cat && !mount) return `${brand} ${catLabel}`;
-  if (brand && cat && mount) return `${brand} ${mount} Mount ${catLabel}`;
+  if (brand && cat && mount) return `${brand} ${mount} ${catLabel}`;
   return "Browse Gear";
+}
+
+function getBrowseMountDisplayName(
+  brandName: string | null | undefined,
+  mountValue: string,
+) {
+  if (brandName?.trim().toLowerCase() === "sony" && mountValue === "e-sony") {
+    return "FE";
+  }
+
+  return getMountDisplayName(mountValue);
 }

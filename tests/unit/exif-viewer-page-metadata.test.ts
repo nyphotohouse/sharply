@@ -12,24 +12,26 @@ vi.mock("~/app/[locale]/(pages)/(tools)/exif-viewer/client", () => ({
   default: () => null,
 }));
 
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string) =>
+    key === "toolExifViewerTitle"
+      ? "Shutter count and EXIF viewer"
+      : "Inspect photo metadata.",
+}));
+
 import { generateMetadata } from "~/app/[locale]/(pages)/(tools)/exif-viewer/page";
 
 describe("exif viewer page metadata", () => {
-  it("falls back to the root app OG image", async () => {
+  it("uses localized tool metadata and inherits the default image", async () => {
     const baseUrl =
       process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.sharplyphoto.com";
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en" }),
     });
 
-    expect(metadata.openGraph?.images).toEqual([
-      {
-        url: buildDefaultOgImageUrl(baseUrl),
-        width: 1200,
-        height: 630,
-        alt: "Sharply shutter count and EXIF viewer",
-      },
-    ]);
+    expect(metadata.openGraph?.images).toEqual([buildDefaultOgImageUrl(baseUrl)]);
     expect(metadata.twitter?.images).toEqual([buildDefaultOgImageUrl(baseUrl)]);
+    expect(metadata.openGraph?.title).toBe("Shutter count and EXIF viewer");
+    expect(metadata.openGraph?.description).toBe("Inspect photo metadata.");
   });
 });

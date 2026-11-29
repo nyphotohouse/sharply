@@ -10,7 +10,6 @@ import { ScrollProgress } from "~/components/ui/skiper-ui/scroll-progress";
 import { getGearDisplayImageUrl } from "~/lib/gear/display-image";
 import { GetGearDisplayName } from "~/lib/gear/naming";
 import { getBrandNameById } from "~/lib/mapping/brand-map";
-import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 import { buildEditorialReviewJsonLd } from "~/lib/seo/json-ld-helpers";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 import { fetchGearBySlug } from "~/server/gear/service";
@@ -39,30 +38,8 @@ export async function generateMetadata({
     }
 
     const gearItem = await fetchGearBySlug(review.review_gear_item);
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    if (!baseUrl) {
-      throw new Error(
-        "Tried to generate metadata without NEXT_PUBLIC_BASE_URL being set",
-      );
-    }
-
     const title = t("reviewTitle", { name: gearItem.name });
     const description = review.review_summary || review.title;
-    const defaultOgImageUrl = buildDefaultOgImageUrl(baseUrl);
-    const displayImageUrl = getGearDisplayImageUrl(gearItem);
-    const ogImage = displayImageUrl
-      ? {
-          url: displayImageUrl,
-          width: 1200,
-          height: 630,
-          alt: `${gearItem.name} Review`,
-        }
-      : {
-          url: defaultOgImageUrl,
-          width: 1200,
-          height: 630,
-          alt: t("reviewsOgAlt"),
-        };
 
     return buildLocalizedMetadata(
       `/reviews/${slug}`,
@@ -73,13 +50,11 @@ export async function generateMetadata({
           type: "article",
           title,
           description,
-          images: [ogImage],
         },
         twitter: {
           card: "summary_large_image",
           title,
           description,
-          images: [ogImage.url],
         },
       },
       locale,

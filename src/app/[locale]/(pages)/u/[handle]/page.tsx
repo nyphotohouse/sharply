@@ -47,6 +47,7 @@ import {
   type PriceMarket,
 } from "~/lib/pricing/display-price";
 import { getExchangeRates } from "~/server/pricing/exchange-rates";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import type { ExchangeRates } from "~/lib/pricing/display-price";
 import type { GearItem } from "~/types/gear";
 
@@ -64,12 +65,15 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "userProfile" });
   const user = await fetchUserByHandle(handle);
   const displayName = user?.name ?? t("anonymousUser");
-  return {
-    title: t("profileMetaTitle", { name: displayName }),
-    openGraph: {
+  return withDefaultOgImages(
+    {
       title: t("profileMetaTitle", { name: displayName }),
+      openGraph: {
+        title: t("profileMetaTitle", { name: displayName }),
+      },
     },
-  };
+    locale,
+  );
 }
 
 export default async function UserProfilePage({

@@ -2,7 +2,7 @@ import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { locales } from "~/i18n/config";
-import { DEFAULT_OG_IMAGE_PATH } from "~/lib/seo/default-og-image";
+import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 
 const analyticsMock = vi.hoisted(() =>
   vi.fn(() => createElement("div", { "data-testid": "analytics" })),
@@ -188,20 +188,29 @@ describe("locale root layout", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("uses the root app OG image for default open graph and twitter metadata", async () => {
+  it("uses the locale-aware generated home card as the default image", async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en" }),
     });
 
     expect(metadata.openGraph?.images).toEqual([
       {
-        url: DEFAULT_OG_IMAGE_PATH,
+        url: buildDefaultOgImageUrl("https://www.sharplyphoto.com", "en"),
         width: 1200,
         height: 630,
-        alt: "Sharply - Photography Gear Database",
+        alt: "Sharply description",
       },
     ]);
-    expect(metadata.twitter?.images).toEqual([DEFAULT_OG_IMAGE_PATH]);
+    expect(metadata.twitter?.images).toEqual([
+      buildDefaultOgImageUrl("https://www.sharplyphoto.com", "en"),
+    ]);
+
+    const japaneseMetadata = await generateMetadata({
+      params: Promise.resolve({ locale: "ja" }),
+    });
+    expect(japaneseMetadata.openGraph?.images).toMatchObject([
+      { url: "https://www.sharplyphoto.com/ja/opengraph-image" },
+    ]);
   });
 
   it("rejects invalid locales in the root layout", async () => {

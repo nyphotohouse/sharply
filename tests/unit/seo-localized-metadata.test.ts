@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 
 const BASE = "https://www.sharplyphoto.com";
@@ -35,6 +36,9 @@ describe("buildLocalizedMetadata", () => {
       "fr",
     );
     expect(metadata.openGraph?.url).toBe(`${BASE}/fr/about`);
+    expect(metadata.openGraph?.images).toEqual([
+      buildDefaultOgImageUrl(BASE, "fr"),
+    ]);
     expect(
       (metadata.openGraph as Record<string, unknown> | undefined)?.locale,
     ).toBe("fr_FR");
@@ -47,6 +51,51 @@ describe("buildLocalizedMetadata", () => {
       "fr",
     );
     expect(metadata.openGraph?.url).toBe("https://example.com/custom");
+  });
+
+  it("adds fallback images to page metadata overrides for both platforms", () => {
+    const metadata = buildLocalizedMetadata(
+      "/about",
+      {
+        title: "About",
+        description: "About Sharply",
+        openGraph: { title: "About" },
+        twitter: { card: "summary_large_image", title: "About" },
+      },
+      "ja",
+    );
+
+    expect(metadata.openGraph?.images).toEqual([
+      buildDefaultOgImageUrl(BASE, "ja"),
+    ]);
+    expect(metadata.twitter?.images).toEqual([
+      buildDefaultOgImageUrl(BASE, "ja"),
+    ]);
+  });
+
+  it("preserves explicit page images and intentionally empty image lists", () => {
+    const productImage = "https://cdn.example.com/product.png";
+    const productMetadata = buildLocalizedMetadata(
+      "/gear/camera",
+      {
+        openGraph: { images: [{ url: productImage }] },
+        twitter: { card: "summary_large_image", images: [productImage] },
+      },
+      "en",
+    );
+    const imageFreeMetadata = buildLocalizedMetadata(
+      "/gear/rumored-camera",
+      {
+        openGraph: { images: [] },
+        twitter: { card: "summary_large_image", images: [] },
+      },
+      "en",
+    );
+
+    expect(productMetadata.openGraph?.images).toEqual([{ url: productImage }]);
+    expect(productMetadata.twitter?.images).toEqual([productImage]);
+    expect(imageFreeMetadata.openGraph?.images).toEqual([]);
+    expect(imageFreeMetadata.twitter?.images).toEqual([]);
   });
 
   it("does not fabricate openGraph when none was provided", () => {

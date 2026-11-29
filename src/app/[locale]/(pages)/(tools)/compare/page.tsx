@@ -7,9 +7,11 @@ import { CompareLoadingOverlayProvider } from "~/components/compare/compare-load
 import { CompareReplaceButton } from "~/components/compare/compare-replace-button";
 import { ScrollProgress } from "~/components/ui/skiper-ui/scroll-progress";
 import { GetGearDisplayName } from "~/lib/gear/naming";
+import { getGearSlugsFromCompareParams } from "~/lib/gear/compare-query";
 import { getBrandNameById, stripLeadingBrand } from "~/lib/mapping/brand-map";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 import { fetchGearBySlug } from "~/server/gear/service";
+import { getTranslations } from "next-intl/server";
 import { ComparePairTracker } from "./_components/compare-pair-tracker";
 
 export async function generateMetadata({
@@ -21,14 +23,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await routeParams;
   const params = await searchParams;
-  const usp = new URLSearchParams();
-  const raw = params.i; // string | string[] | undefined
-  if (typeof raw === "string") usp.append("i", raw);
-  else if (Array.isArray(raw)) for (const v of raw) usp.append("i", v);
-  const pair = getPairFromParams(usp);
-  if (pair.length === 0) {
-    return { title: "Compare Gear" };
-  }
+  const query = new URLSearchParams();
+  const raw = params.i;
+  if (typeof raw === "string") query.append("i", raw);
+  else if (Array.isArray(raw)) for (const v of raw) query.append("i", v);
+  const pair = getGearSlugsFromCompareParams(query);
+  const t = await getTranslations({ locale, namespace: "nav" });
 
   const [slugA, slugB] = pair;
   const [a, b] = await Promise.all([
@@ -49,34 +49,35 @@ export async function generateMetadata({
       })
     : (slugB ?? "");
 
+  const title =
+    pair.length === 0
+      ? "Compare Gear"
+      : pair.length === 1
+        ? `Compare ${nameA}`
+        : `Compare ${nameA} vs ${nameB}`;
+  const imageQuery = new URLSearchParams({ locale });
+  pair.forEach((slug) => imageQuery.append("i", slug));
+  const imagePath = `/api/og/compare?${imageQuery.toString()}`;
+
   return buildLocalizedMetadata(
     "/compare",
     {
-      title:
-        pair.length === 1 ? `Compare ${nameA}` : `Compare ${nameA} vs ${nameB}`,
+      title: pair.length === 0 ? t("toolCompareTitle") : title,
+      description: t("toolCompareDescription"),
       openGraph: {
-        title:
-          pair.length === 1
-            ? `Compare ${nameA}`
-            : `Compare ${nameA} vs ${nameB}`,
+        title: pair.length === 0 ? t("toolCompareTitle") : title,
+        description: t("toolCompareDescription"),
+        images: [{ url: imagePath, width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: pair.length === 0 ? t("toolCompareTitle") : title,
+        description: t("toolCompareDescription"),
+        images: [imagePath],
       },
     },
     locale,
   );
-}
-
-function getPairFromParams(searchParams: URLSearchParams): string[] {
-  const values = searchParams.getAll("i");
-  const seen = new Set<string>();
-  const ordered: string[] = [];
-  for (const raw of values) {
-    const slug = raw?.trim();
-    if (!slug || seen.has(slug)) continue;
-    seen.add(slug);
-    ordered.push(slug);
-    if (ordered.length === 2) break;
-  }
-  return ordered;
 }
 
 export default async function ComparePage({
@@ -90,7 +91,7 @@ export default async function ComparePage({
   if (typeof raw === "string") usp.append("i", raw);
   else if (Array.isArray(raw)) for (const v of raw) usp.append("i", v);
 
-  const pair = getPairFromParams(usp);
+  const pair = getGearSlugsFromCompareParams(usp);
   if (pair.length === 0) {
     return (
       <CompareLoadingOverlayProvider>

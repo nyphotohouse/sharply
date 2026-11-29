@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { env } from "~/env";
 import { defaultLocale,isLocale } from "~/i18n/config";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import SignInClient from "./client";
 
 export async function generateMetadata({
@@ -13,12 +14,13 @@ export async function generateMetadata({
   const locale = isLocale(requestedLocale) ? requestedLocale : defaultLocale;
   const t = await getTranslations({ locale, namespace: "metadata" });
 
-  return {
-    title: t("signInTitle"),
-    openGraph: {
+  return withDefaultOgImages(
+    {
       title: t("signInTitle"),
+      openGraph: { title: t("signInTitle") },
     },
-  };
+    locale,
+  );
 }
 
 export default function Page() {

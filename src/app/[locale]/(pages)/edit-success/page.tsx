@@ -24,6 +24,7 @@ import {
 } from "~/lib/mapping/analog-types-map";
 import { sensorNameFromSlug } from "~/lib/mapping/sensor-map";
 import { humanizeKey } from "~/lib/utils";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import {
   type VideoModeNormalized,
   normalizedToCameraVideoModes,
@@ -71,12 +72,20 @@ const formatStorageForDisplay = (value: unknown): string | undefined => {
   return `${formattedGb} GB`;
 };
 
-export const metadata: Metadata = {
-  title: "Edit Submitted",
-  openGraph: {
-    title: "Edit Submitted",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return withDefaultOgImages(
+    {
+      title: "Edit Submitted",
+      openGraph: { title: "Edit Submitted" },
+    },
+    locale,
+  );
+}
 
 interface EditSuccessPageProps {
   searchParams: Promise<{ id?: string }>;

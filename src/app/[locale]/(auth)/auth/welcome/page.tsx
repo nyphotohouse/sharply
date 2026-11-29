@@ -6,6 +6,7 @@ import { auth } from "~/auth";
 import { LocaleLink } from "~/components/locale-link";
 import { Button } from "~/components/ui/button";
 import { defaultLocale,isLocale } from "~/i18n/config";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import { claimInvite } from "~/server/invites/service";
 import { triggerHandleSetupNotification } from "~/server/users/service";
 import UserCard from "./user-card";
@@ -19,12 +20,13 @@ export async function generateMetadata({
   const locale = isLocale(requestedLocale) ? requestedLocale : defaultLocale;
   const t = await getTranslations({ locale, namespace: "metadata" });
 
-  return {
-    title: t("welcomeTitle"),
-    openGraph: {
+  return withDefaultOgImages(
+    {
       title: t("welcomeTitle"),
+      openGraph: { title: t("welcomeTitle") },
     },
-  };
+    locale,
+  );
 }
 
 type WelcomeSearchParams = {

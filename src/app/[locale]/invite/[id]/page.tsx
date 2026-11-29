@@ -3,18 +3,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "~/components/ui/button";
 import { SpinningText } from "~/components/ui/spinning-text";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import { fetchInviteById } from "~/server/invites/service";
 
-export const metadata: Metadata = {
-  title: "You're Invited!",
-  description:
-    "You've been invited to join Sharply. Sign in to get early access and explore.",
-  openGraph: {
-    title: "You're Invited!",
-    description:
-      "You've been invited to join Sharply. Sign in to get early access and explore.",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return withDefaultOgImages(
+    {
+      title: "You're Invited!",
+      description:
+        "You've been invited to join Sharply. Sign in to get early access and explore.",
+      openGraph: {
+        title: "You're Invited!",
+        description:
+          "You've been invited to join Sharply. Sign in to get early access and explore.",
+      },
+    },
+    locale,
+  );
+}
 
 export default async function InvitePage({
   params,
