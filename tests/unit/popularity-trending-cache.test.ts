@@ -24,7 +24,7 @@ describe("trending cache policies", () => {
 
     expect(cacheMocks.unstable_cache).toHaveBeenCalledWith(
       expect.any(Function),
-      ["pop-trending", "30d", "20", "-", "-", "-", "0"],
+      ["pop-trending", "30d", "20", "-", "-", "-", "-", "0"],
       { revalidate: 60 * 60 * 12, tags: ["trending"] },
     );
   });
@@ -36,7 +36,7 @@ describe("trending cache policies", () => {
     expect(STABLE_TRENDING_REVALIDATE_SECONDS).toBeGreaterThanOrEqual(86400);
     expect(cacheMocks.unstable_cache).toHaveBeenCalledWith(
       expect.any(Function),
-      ["pop-trending-stable", "7d", "10", "-", "-", "-", "0"],
+      ["pop-trending-stable", "7d", "10", "-", "-", "-", "-", "0"],
       { revalidate: STABLE_TRENDING_REVALIDATE_SECONDS, tags: ["trending"] },
     );
   });
