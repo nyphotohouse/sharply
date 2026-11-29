@@ -11,6 +11,7 @@ const gearServiceMocks = vi.hoisted(() => ({
   fetchGearAlternatives: vi.fn(),
   fetchGearAlternativesByGearId: vi.fn(),
   fetchGearBySlug: vi.fn(),
+  fetchGearRedirectTargetBySlug: vi.fn(),
   fetchGearLineage: vi.fn().mockResolvedValue({
     predecessor: null,
     successor: null,
@@ -65,6 +66,9 @@ const intlServerMocks = vi.hoisted(() => ({
 
 const navigationMocks = vi.hoisted(() => ({
   notFound: vi.fn(() => "NOT_FOUND"),
+  permanentRedirect: vi.fn((path: string) => {
+    throw new Error(`REDIRECT:${path}`);
+  }),
 }));
 
 const priceMocks = vi.hoisted(() => ({
@@ -119,6 +123,7 @@ describe("gear page rumored state", () => {
       user: { id: "editor-1" },
     });
     authHelperMocks.requireRole.mockReturnValue(true);
+    gearServiceMocks.fetchGearRedirectTargetBySlug.mockResolvedValue(null);
   });
 
   it("renders the rumored placeholder and skips the under-construction page", async () => {
@@ -160,6 +165,26 @@ describe("gear page rumored state", () => {
         publicationState: "RUMORED",
       }),
       undefined,
+    );
+  });
+
+  it("permanently redirects a resolved rumor URL while preserving locale", async () => {
+    gearServiceMocks.fetchGearRedirectTargetBySlug.mockResolvedValue(
+      "nikon-z6iii",
+    );
+    gearServiceMocks.fetchGearBySlug.mockRejectedValueOnce({ status: 404 });
+
+    await expect(
+      Page({
+        params: Promise.resolve({ locale: "fr", slug: "old-nikon-rumor" }),
+      }),
+    ).rejects.toThrow("REDIRECT:/fr/gear/nikon-z6iii");
+    expect(navigationMocks.permanentRedirect).toHaveBeenCalledWith(
+      "/fr/gear/nikon-z6iii",
+    );
+    expect(gearServiceMocks.fetchGearBySlug).toHaveBeenCalledWith(
+      "old-nikon-rumor",
+      { includeRumored: true },
     );
   });
 

@@ -651,6 +651,12 @@ export const gear = appSchema.table(
     publicationState: gearPublicationStateEnum("publication_state")
       .notNull()
       .default("PUBLISHED"),
+    // A hidden former rumor can preserve its old URL by redirecting to a
+    // published canonical gear item. This is separate from product lineage.
+    redirectGearId: varchar("redirect_gear_id", { length: 36 }).references(
+      (): AnyPgColumn => gear.id,
+      { onDelete: "set null" },
+    ),
     brandId: varchar("brand_id", { length: 36 })
       .notNull()
       .references(() => brands.id, { onDelete: "restrict" }),
@@ -720,6 +726,7 @@ export const gear = appSchema.table(
   (t) => [
     index("gear_search_idx").on(t.searchName),
     index("gear_publication_state_idx").on(t.publicationState),
+    index("gear_redirect_gear_idx").on(t.redirectGearId),
     index("gear_type_brand_idx").on(t.gearType, t.brandId),
     index("gear_brand_mount_idx").on(t.brandId, t.mountId),
     index("gear_predecessor_idx").on(t.predecessorGearId),

@@ -2,7 +2,7 @@ import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { ConstructionFullPage } from "~/app/[locale]/(pages)/gear/_components/construction-full";
 import { RumoredFullPage } from "~/app/[locale]/(pages)/gear/_components/rumored-full";
@@ -43,6 +43,8 @@ import {
 import { formatDate } from "~/lib/format/date";
 import { GetGearDisplayName } from "~/lib/gear/naming";
 import { resolveRegionFromCountryCode } from "~/lib/gear/region";
+import type { Locale } from "~/i18n/config";
+import { localizePathname } from "~/i18n/routing";
 import {
   getPriceViewForLocale,
   type ExchangeRates,
@@ -58,6 +60,7 @@ import { fetchPublicGearCreatorVideosByGearId } from "~/server/creator-videos/se
 import {
   fetchGearAlternativesByGearId,
   fetchGearBySlug,
+  fetchGearRedirectTargetBySlug,
   fetchNewestGearSlugs,
   fetchPendingEditCountForGear,
   fetchStaffVerdictByGearId,
@@ -123,7 +126,15 @@ export default async function GearPage({ params }: GearPageProps) {
     },
   );
 
-  if (!item) return notFound();
+  if (!item) {
+    const redirectTargetSlug = await fetchGearRedirectTargetBySlug(slug);
+    if (redirectTargetSlug) {
+      permanentRedirect(
+        localizePathname(`/gear/${redirectTargetSlug}`, locale as Locale),
+      );
+    }
+    return notFound();
+  }
 
   const regionalDisplayName = GetGearDisplayName(
     {

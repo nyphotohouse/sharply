@@ -78,6 +78,7 @@ import {
   fetchUseCaseRatingsByGearIdData,
   getApprovedReviewsByGearId as getApprovedReviewsByGearIdData,
   getGearIdBySlug as getGearIdBySlugData,
+  getGearRedirectTargetBySlug as getGearRedirectTargetBySlugData,
   getGearLinkMpb as getGearLinkMpbData,
   getGearStatsById as getGearStatsByIdData,
   getMyReviewStatus as getMyReviewStatusData,
@@ -226,6 +227,12 @@ export async function fetchGearBySlug(
     throw Object.assign(new Error("Gear not found"), { status: 404 });
   }
   return gearItem;
+}
+
+export async function fetchGearRedirectTargetBySlug(
+  slug: string,
+): Promise<string | null> {
+  return getGearRedirectTargetBySlugData(slug);
 }
 
 export async function fetchGearSummariesBySlugs(
