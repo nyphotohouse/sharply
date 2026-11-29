@@ -3,7 +3,10 @@ import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { defaultLocale, locales } from "~/i18n/config";
 import { localizePathname } from "~/i18n/routing";
-import { PAYLOAD_CACHE_TAGS } from "~/lib/payload-cache-tags";
+import {
+  getGearRelatedNewsCacheTag,
+  PAYLOAD_CACHE_TAGS,
+} from "~/lib/payload-cache-tags";
 
 export type RevalidationPathType = "page" | "layout";
 
@@ -74,6 +77,16 @@ export function revalidateGearPages(
   }
 }
 
+/**
+ * Revalidate the Home page for every locale. Home renders recent gear
+ * activity and gear/contribution counters straight from the database, so
+ * mutations that add or remove public gear call this instead of waiting for
+ * Home's daily regeneration.
+ */
+export function revalidateHomePage(): void {
+  revalidateLocalizedPaths(["/"]);
+}
+
 export type EditorialCollection = "news" | "review" | "learn-pages";
 
 /**
@@ -119,6 +132,11 @@ export function revalidateEditorialContent(
     paths.push("/news", "/");
     paths.push(...slugs.map((slug) => `/news/${slug}`));
     paths.push(...gearSlugs.map((slug) => `/gear/${slug}`));
+    // Gear pages cache related news per slug. The hooks send both the old and
+    // new versions of a post, so removed relations are refreshed too.
+    for (const gearSlug of gearSlugs) {
+      revalidateTag(getGearRelatedNewsCacheTag(gearSlug), { expire: 0 });
+    }
   } else if (collection === "review") {
     paths.push("/reviews", "/");
     paths.push(...slugs.map((slug) => `/reviews/${slug}`));

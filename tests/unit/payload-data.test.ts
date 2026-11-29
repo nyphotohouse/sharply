@@ -107,6 +107,47 @@ describe("payload data client", () => {
     });
   });
 
+  it("caches gear-related news for 3 days under a per-gear tag", async () => {
+    const payloadClient = {
+      find: vi.fn().mockResolvedValue({
+        docs: [
+          { slug: "related", related_gear_items: ["camera-one"] },
+          { slug: "unrelated", related_gear_items: ["camera-two"] },
+          { slug: "no-gear" },
+        ],
+      }),
+    };
+    payloadMocks.getPayload.mockResolvedValue(payloadClient);
+
+    const { getNewsByRelatedGearSlugData } =
+      await import("~/server/payload/data");
+
+    await expect(getNewsByRelatedGearSlugData("camera-one")).resolves.toEqual([
+      { slug: "related", related_gear_items: ["camera-one"] },
+    ]);
+    expect(cacheMocks.unstable_cache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ["payload:gear-related-news-posts", "camera-one"],
+      { revalidate: 60 * 60 * 24 * 3, tags: ["news-gear:camera-one"] },
+    );
+  });
+
+  it("caches Home news and reviews for a day under Home tags", async () => {
+    await import("~/server/payload/data");
+
+    // Home revalidates daily, so shorter Home caches would cap the page.
+    expect(cacheMocks.unstable_cache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ["payload:home-news-posts"],
+      { revalidate: 60 * 60 * 24, tags: ["payload:home-news-posts"] },
+    );
+    expect(cacheMocks.unstable_cache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ["payload:home-reviews"],
+      { revalidate: 60 * 60 * 24, tags: ["payload:home-reviews"] },
+    );
+  });
+
   it("returns null when a News slug is no longer available", async () => {
     const payloadClient = {
       find: vi.fn().mockResolvedValue({ docs: [] }),

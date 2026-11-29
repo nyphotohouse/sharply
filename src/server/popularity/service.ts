@@ -15,7 +15,9 @@ import {
   fetchHighTrafficGearSlugsData,
   fetchTopComparePairs as fetchTopComparePairsData,
   getLiveTrendingSnapshot,
+  getStableTrendingData,
   getTrendingData,
+  getGearPageTrendingSlugsAmong,
   getTrendingTotalCount,
   hasEventForIdentityToday as hasEventForIdentityTodayGeneric,
   hasViewEventForIdentityToday,
@@ -226,7 +228,7 @@ export async function fetchStableTrending(params: {
   const limit = params.limit ?? 10;
   const filters = params.filters ?? {};
   const offset = params.offset ?? 0;
-  const items = await getTrendingData(timeframe, limit, filters, offset);
+  const items = await getStableTrendingData(timeframe, limit, filters, offset);
   const aliasesById = await fetchGearAliasesByGearIds(
     items.map((item) => item.gearId),
   );
@@ -296,6 +298,17 @@ export async function getTrendingStatusForSlugs(
   const trendingSlugs = await fetchTrendingSlugs(params);
   const trendingSet = new Set(trendingSlugs);
   return new Set(slugs.filter((slug) => trendingSet.has(slug)));
+}
+
+/**
+ * Gear-page variant of getTrendingStatusForSlugs, backed by the 3-day gear-page
+ * trending cache so it does not cap gear page ISR at the 12h trending interval.
+ * It always uses the fixed gear page set (30d, top 20) that the rollup diffs.
+ */
+export async function getGearPageTrendingStatusForSlugs(
+  slugs: string[],
+): Promise<Set<string>> {
+  return new Set(await getGearPageTrendingSlugsAmong(slugs));
 }
 
 export async function getLiveTrendingStatusForSlugs(
