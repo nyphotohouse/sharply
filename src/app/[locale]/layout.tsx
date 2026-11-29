@@ -10,7 +10,7 @@ import { Toaster } from "~/components/ui/sonner";
 import { isLocale, locales } from "~/i18n/config";
 import { getMessagesForLocale } from "~/i18n/messages";
 import { botIdProtectedRoutes } from "~/lib/security/botid-protected-routes";
-import { DEFAULT_OG_IMAGE_PATH } from "~/lib/seo/default-og-image";
+import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
@@ -48,6 +48,10 @@ export async function generateMetadata({
 
   const locale = requestedLocale;
   const t = await getTranslations({ locale, namespace: "metadata" });
+  const defaultOgImageUrl = buildDefaultOgImageUrl(
+    "https://www.sharplyphoto.com",
+    locale,
+  );
 
   return {
     metadataBase: new URL("https://www.sharplyphoto.com"),
@@ -66,10 +70,10 @@ export async function generateMetadata({
       description: t("siteDescription"),
       images: [
         {
-          url: DEFAULT_OG_IMAGE_PATH,
+          url: defaultOgImageUrl,
           width: 1200,
           height: 630,
-          alt: "Sharply - Photography Gear Database",
+          alt: t("siteDescription"),
         },
       ],
     },
@@ -77,7 +81,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: "Sharply",
       description: t("siteDescription"),
-      images: [DEFAULT_OG_IMAGE_PATH],
+      images: [defaultOgImageUrl],
     },
     robots: {
       index: true,

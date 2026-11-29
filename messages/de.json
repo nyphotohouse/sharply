@@ -71,6 +71,7 @@
   "search": {
     "dialogTitle": "Sharply durchsuchen",
     "dialogDescription": "Suche nach Ausrüstung, öffne den besten Treffer oder vergleiche zwei Elemente.",
+    "ogSearchSubtitle": "Suche nach „{query}“ und weiterer Ausrüstung auf sharplyphoto.com.",
     "inputPlaceholder": "Sharply durchsuchen",
     "clearSearch": "Suche löschen",
     "searchFor": "Suche nach „{query}“",
@@ -1589,6 +1590,7 @@
     "listNotFound": "Liste nicht gefunden",
     "sharplyMember": "Sharply-Mitglied",
     "listByOwner": "{list} von {owner}",
+    "sharedByOwner": "Geteilt von {owner}",
     "sharedGearListFromOwner": "Geteilte Ausrüstungsliste von {owner}",
     "currentlyUnpublished": "Diese geteilte Liste ist derzeit nicht veröffentlicht.",
     "unpublishedByOwner": "Diese Liste wurde von ihrem Besitzer unveröffentlicht."

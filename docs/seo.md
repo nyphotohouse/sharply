@@ -3,6 +3,40 @@
 Conceptual guide to how Sharply handles technical SEO. The building blocks
 live in `src/lib/seo/` and `src/app/sitemap.ts` / `src/app/robots.ts`.
 
+## Social preview images
+
+- The reusable visual component lives in `src/components/og/og-image.tsx`.
+  It accepts a title and subtitle and includes the Sharply logo mark and
+  wordmark. `src/components/og/dither-background.tsx` draws its static
+  1200 × 630 two-corner grayscale field using a Bayer threshold pattern based
+  on Magic UI's Dither effect.
+- `/admin/og-preview` is the protected visual playground. Choose among
+  representative page examples; the displayed content is sample data, not live
+  metadata from the selected public route.
+- Browse routes generate Open Graph and Twitter images from the same component
+  using `buildSeo` and its `formatScopeTitle` helper. Brand, category, and mount
+  routes therefore share their page title and produce cards such as “Canon RF
+  Lenses”.
+- The locale-aware default image is generated at `/opengraph-image` from the
+  home card (“Photography gear made easy” and `sharplyphoto.com`). Metadata
+  built with `buildLocalizedMetadata` inherits that image when it does not
+  provide one; pages with explicit image lists keep them, including the empty
+  list used by rumored gear. Gear detail pages keep their product images, and
+  Focal Length Reference keeps its custom image.
+- Search images use the query as the title and a generic localized subtitle.
+  Tag images use the resolved tag title and description. Shared gear lists use
+  their list name and a localized “Shared by {owner}” subtitle. Editorial
+  reviews use a localized review title and summary. News posts and learn
+  articles use the editorial title and excerpt, falling back to their
+  localized section metadata when an excerpt is missing. These image routes
+  provide matching Open Graph and Twitter cards.
+- Compare cards resolve the selected gear slugs from the share URL and display
+  the two gear names on separate lines with “vs” after the first name. The
+  EXIF Viewer and Instagram Post Builder use their localized tool titles and
+  descriptions. The Focal Length Reference keeps its existing custom image.
+- ImageResponse uses the local dither background as a data URL and loads the
+  Archivo fonts for consistent output.
+
 ## Canonicals and hreflang
 
 - `buildLocalizedMetadata(pathname, metadata, locale)` is the single entry

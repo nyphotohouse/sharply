@@ -71,6 +71,7 @@
   "search": {
     "dialogTitle": "Cerca in Sharply",
     "dialogDescription": "Cerca attrezzatura, apri la corrispondenza migliore o confronta due elementi.",
+    "ogSearchSubtitle": "Cerca “{query}” e altra attrezzatura su sharplyphoto.com.",
     "inputPlaceholder": "Cerca in Sharply",
     "clearSearch": "Cancella ricerca",
     "searchFor": "Cerca “{query}”",
@@ -1589,6 +1590,7 @@
     "listNotFound": "Lista non trovata",
     "sharplyMember": "Membro di Sharply",
     "listByOwner": "{list} di {owner}",
+    "sharedByOwner": "Condivisa da {owner}",
     "sharedGearListFromOwner": "Lista attrezzatura condivisa di {owner}",
     "currentlyUnpublished": "Questa lista condivisa è attualmente non pubblicata.",
     "unpublishedByOwner": "Questa lista è stata ritirata dal proprietario."

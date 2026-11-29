@@ -3,15 +3,24 @@ import Link from "next/link";
 import { auth } from "~/auth";
 import { Card,CardContent,CardHeader,CardTitle } from "~/components/ui/card";
 import { requireRole } from "~/lib/auth/auth-helpers";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Help",
-  openGraph: {
-    title: "Help",
-  },
-} as const;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  return withDefaultOgImages(
+    {
+      title: "Help",
+      openGraph: { title: "Help" },
+    },
+    locale,
+  );
+}
 
 export default async function AdminHelpPage() {
   const session = await auth.api.getSession({

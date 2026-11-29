@@ -97,10 +97,6 @@ export async function generateMetadata({
       },
     };
   }
-  const imageSrc =
-    page.thumbnail && typeof page.thumbnail === "object"
-      ? ((page.thumbnail as any).url ?? undefined)
-      : undefined;
   return buildLocalizedMetadata(
     `/learn/${slug}`,
     {
@@ -109,7 +105,6 @@ export async function generateMetadata({
       openGraph: {
         title: page.title,
         description: page.excerpt ?? "",
-        ...(imageSrc ? { images: [imageSrc] } : {}),
       },
     },
     locale,

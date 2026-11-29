@@ -17,7 +17,6 @@ import { formatDate } from "~/lib/format/date";
 import { getItemDisplayPrice } from "~/lib/mapping";
 import { getBrandNameById } from "~/lib/mapping/brand-map";
 import { getPriceViewForLocale } from "~/lib/pricing/display-price";
-import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 import { buildArticleJsonLd } from "~/lib/seo/json-ld-helpers";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 import { fetchGearBySlug } from "~/server/gear/service";
@@ -37,33 +36,12 @@ export async function generateMetadata({
   params: Promise<{ locale: Locale; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const t = await getTranslations({ locale, namespace: "newsPage" });
   const page = await getNewsPostBySlug(slug);
   if (!page) {
     return {
       robots: { index: false, follow: false },
     };
   }
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.sharplyphoto.com";
-  const imageSrc =
-    page.thumbnail && typeof page.thumbnail === "object"
-      ? (page.thumbnail.url ?? undefined)
-      : undefined;
-  const defaultOgImageUrl = buildDefaultOgImageUrl(baseUrl);
-  const ogImage = imageSrc
-    ? {
-        url: imageSrc,
-        width: 1200,
-        height: 630,
-        alt: page.title,
-      }
-    : {
-        url: defaultOgImageUrl,
-        width: 1200,
-        height: 630,
-        alt: t("newsOgAlt"),
-      };
   return buildLocalizedMetadata(
     `/news/${slug}`,
     {
@@ -73,13 +51,11 @@ export async function generateMetadata({
         type: "article",
         title: `${page.title}`,
         description: page.excerpt ?? "",
-        images: [ogImage],
       },
       twitter: {
         card: "summary_large_image",
         title: `${page.title}`,
         description: page.excerpt ?? "",
-        images: [ogImage.url],
       },
     },
     locale,

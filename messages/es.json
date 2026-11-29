@@ -71,6 +71,7 @@
   "search": {
     "dialogTitle": "Buscar en Sharply",
     "dialogDescription": "Busca equipo, abre la mejor coincidencia o compara dos elementos.",
+    "ogSearchSubtitle": "Busca “{query}” y más equipo en sharplyphoto.com.",
     "inputPlaceholder": "Buscar en Sharply",
     "clearSearch": "Borrar búsqueda",
     "searchFor": "Buscar “{query}”",
@@ -1589,6 +1590,7 @@
     "listNotFound": "Lista no encontrada",
     "sharplyMember": "Miembro de Sharply",
     "listByOwner": "{list} por {owner}",
+    "sharedByOwner": "Compartida por {owner}",
     "sharedGearListFromOwner": "Lista compartida de equipo de {owner}",
     "currentlyUnpublished": "Esta lista compartida no está publicada actualmente.",
     "unpublishedByOwner": "Esta lista ha sido despublicada por su propietario."

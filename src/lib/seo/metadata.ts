@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { Locale } from "~/i18n/config";
 import { defaultLocale, isLocale, locales } from "~/i18n/config";
 import { getLocalizedUrl } from "~/i18n/routing";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 
 /** Open Graph locale identifiers (language_TERRITORY) per supported locale. */
 const OG_LOCALES: Record<Locale, string> = {
@@ -46,9 +47,13 @@ export function buildLocalizedMetadata(
     canonical: getCanonicalUrl(pathname, resolvedLocale),
     languages: getAlternateLanguageUrls(pathname),
   };
+  const metadataWithDefaultImages = withDefaultOgImages(
+    metadata,
+    resolvedLocale,
+  );
 
   return {
-    ...metadata,
+    ...metadataWithDefaultImages,
     alternates: {
       ...alternates,
       ...metadata.alternates,
@@ -57,12 +62,13 @@ export function buildLocalizedMetadata(
         ...(metadata.alternates?.languages ?? {}),
       },
     },
-    openGraph: metadata.openGraph
+    openGraph: metadataWithDefaultImages.openGraph
       ? {
           locale: OG_LOCALES[resolvedLocale],
-          ...metadata.openGraph,
+          ...metadataWithDefaultImages.openGraph,
           url:
-            metadata.openGraph.url ?? getCanonicalUrl(pathname, resolvedLocale),
+            metadataWithDefaultImages.openGraph.url ??
+            getCanonicalUrl(pathname, resolvedLocale),
         }
       : undefined,
   };

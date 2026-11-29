@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GearCard } from "~/components/gear/gear-card";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import { fetchBrandBySlug } from "~/server/brands/service";
 import { fetchGearForBrand } from "~/server/gear/service";
 import { fetchTrendingSlugs } from "~/server/popularity/service";
@@ -23,10 +24,13 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "brandPage" });
   const brand = await fetchBrandBySlug(slug);
   if (!brand) {
-    return {
-      title: t("brandNotFound"),
-      openGraph: { title: t("brandNotFound") },
-    };
+    return withDefaultOgImages(
+      {
+        title: t("brandNotFound"),
+        openGraph: { title: t("brandNotFound") },
+      },
+      locale,
+    );
   }
   return {
     ...buildLocalizedMetadata(

@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
+import {
+  buildSearchOgCard,
+  buildSearchOgImagePath,
+} from "~/lib/search/search-og-card";
 import { hasActiveSearchState } from "~/lib/search/has-active-search-state";
 import { getPriceViewForLocale } from "~/lib/pricing/display-price";
 import { searchGear } from "~/server/search/service";
@@ -12,16 +17,37 @@ import { SearchPageSkeleton } from "./search-page-skeleton";
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const queryParam = (await searchParams).q;
+  const query = (Array.isArray(queryParam) ? queryParam[0] : queryParam)?.trim();
+  const t = await getTranslations({ locale, namespace: "search" });
+  const { title, subtitle: description } = buildSearchOgCard(query, {
+    defaultTitle: t("dialogTitle"),
+    defaultSubtitle: t("dialogDescription"),
+    querySubtitle: (value) => t("ogSearchSubtitle", { query: value }),
+  });
+  const imagePath = buildSearchOgImagePath(locale, query);
+
   return buildLocalizedMetadata(
     "/search",
     {
-      title: "Search",
+      title,
+      description,
       openGraph: {
-        title: "Search",
+        title,
+        description,
+        images: [{ url: imagePath, width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imagePath],
       },
     },
     locale,

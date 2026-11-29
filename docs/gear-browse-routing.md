@@ -16,6 +16,8 @@ Notes:
 
 - `src/app/[locale]/(pages)/browse/layout.tsx` — shared layout
 - `src/app/[locale]/(pages)/browse/[[...segments]]/page.tsx` — catch-all route
+- `src/app/api/og/browse/[[...segments]]/route.ts` — dynamic social image
+  endpoint for each browse scope
 - `src/app/[locale]/(pages)/browse/_components/*` — depth-specific view components
 - `src/app/[locale]/(pages)/browse/_components/mount-buttons.tsx` — brand/type mount buttons
 - `src/lib/browse/routing.ts` — parsing and depth logic
@@ -80,8 +82,11 @@ Browse `newest` ordering compares release dates at their declared precision: yea
 
 - Built in `generateMetadata` via service builder.
 - Browse index special-cases title/description.
+- Browse social images use the same `buildSeo` result as page metadata, with
+  the shared 1200 × 630 OG card. Mount titles omit the word “Mount” (for
+  example, “Nikon Z Lenses”); Sony's E mount is labeled FE in browse titles.
 - Canonical URLs use `NEXT_PUBLIC_BASE_URL` and `/browse/...` path.
-- Pages without route-specific social imagery fall back to the root app Open Graph image at `src/app/opengraph-image.png`.
+- The general site fallback remains `src/app/opengraph-image.png`.
 - Gear detail pages now prefer a stored `gear.ogImageUrl` for `og:image` and Twitter metadata.
 - If a gear item has not been backfilled yet, metadata falls back to
   `thumbnailUrl`; for lenses without a front view, it falls back to the

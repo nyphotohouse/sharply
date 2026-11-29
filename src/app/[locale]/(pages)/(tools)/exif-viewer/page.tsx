@@ -1,16 +1,9 @@
 import { ChartLine, FileLock, ScanSearch } from "lucide-react";
 import type { Metadata } from "next";
-import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
+import { getTranslations } from "next-intl/server";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 import ExifPreviewTrigger from "./_components/exif-preview-trigger";
 import ExifViewerClient from "./client";
-
-const baseUrl =
-  process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.sharplyphoto.com";
-const defaultOgImageUrl = buildDefaultOgImageUrl(baseUrl);
-const metadataTitle = "Shutter Count & EXIF Viewer";
-const metadataDescription =
-  "Check camera shutter count and inspect EXIF metadata from JPG and supported RAW files, including Panasonic RW2, maker notes, and private history tracking.";
 
 export async function generateMetadata({
   params,
@@ -18,11 +11,14 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "nav" });
+  const title = t("toolExifViewerTitle");
+  const description = t("toolExifViewerDescription");
   return buildLocalizedMetadata(
     "/exif-viewer",
     {
-      title: metadataTitle,
-      description: metadataDescription,
+      title,
+      description,
       keywords: [
         "camera shutter count",
         "shutter count checker",
@@ -35,22 +31,13 @@ export async function generateMetadata({
       ],
       openGraph: {
         type: "website",
-        title: metadataTitle,
-        description: metadataDescription,
-        images: [
-          {
-            url: defaultOgImageUrl,
-            width: 1200,
-            height: 630,
-            alt: "Sharply shutter count and EXIF viewer",
-          },
-        ],
+        title,
+        description,
       },
       twitter: {
         card: "summary_large_image",
-        title: metadataTitle,
-        description: metadataDescription,
-        images: [defaultOgImageUrl],
+        title,
+        description,
       },
     },
     locale,

@@ -3,6 +3,7 @@ import {
   buildTagPageMetadata,
   resolveTagPageMetadata,
 } from "~/lib/tags/tag-page-metadata";
+import { buildDefaultOgImageUrl } from "~/lib/seo/default-og-image";
 
 describe("buildTagPageMetadata", () => {
   it("prioritizes editorial page copy over fallback tag fields", () => {
@@ -25,6 +26,7 @@ describe("buildTagPageMetadata", () => {
     expect(metadata.openGraph).toMatchObject({
       title: "Wildlife photography gear",
       description: "Curated gear for photographing wildlife.",
+      images: [buildDefaultOgImageUrl("https://www.sharplyphoto.com", "en")],
     });
   });
 

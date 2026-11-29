@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
+import { withDefaultOgImages } from "~/lib/seo/default-og-image";
 import { shouldPrebuildRecommendedLensesCharts } from "~/lib/static-generation";
 import {
   serviceGetChart,
@@ -26,12 +27,13 @@ export async function generateMetadata({
   const { locale, brand, slug } = await params;
   const result = await serviceGetChart(brand, slug);
   if (!result) {
-    return {
-      title: "Chart Not Found",
-      openGraph: {
+    return withDefaultOgImages(
+      {
         title: "Chart Not Found",
+        openGraph: { title: "Chart Not Found" },
       },
-    };
+      locale,
+    );
   }
   return {
     ...buildLocalizedMetadata(

@@ -71,6 +71,7 @@
   "search": {
     "dialogTitle": "搜索 Sharply",
     "dialogDescription": "搜索器材、打开最佳匹配或比较两个项目。",
+    "ogSearchSubtitle": "在 sharplyphoto.com 搜索“{query}”及其他器材。",
     "inputPlaceholder": "搜索 Sharply",
     "clearSearch": "清除搜索",
     "searchFor": "搜索“{query}”",
@@ -1589,6 +1590,7 @@
     "listNotFound": "未找到列表",
     "sharplyMember": "Sharply会员",
     "listByOwner": "{list} by {owner}",
+    "sharedByOwner": "由 {owner} 分享",
     "sharedGearListFromOwner": "来自 {owner} 的共享器材列表",
     "currentlyUnpublished": "此共享列表目前尚未发布。",
     "unpublishedByOwner": "该列表已被其所有者取消发布。"

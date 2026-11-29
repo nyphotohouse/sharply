@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
 import InstagramPostBuilderPage from "./client";
 
@@ -8,16 +9,22 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "nav" });
+  const title = t("toolInstagramPostBuilderTitle");
+  const description = t("toolInstagramPostBuilderDescription");
   return buildLocalizedMetadata(
     "/instagram-post-builder",
     {
-      title: "Instagram Post Builder",
-      description:
-        "Create Instagram carousel posts with precise frame controls, guides, and export-ready slide downloads.",
+      title,
+      description,
       openGraph: {
-        title: "Instagram Post Builder",
-        description:
-          "Create Instagram carousel posts with precise frame controls, guides, and export-ready slide downloads.",
+        title,
+        description,
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
       },
     },
     locale,
