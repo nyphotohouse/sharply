@@ -98,8 +98,9 @@ describe("buildLocalizedMetadata", () => {
     expect(imageFreeMetadata.twitter?.images).toEqual([]);
   });
 
-  it("does not fabricate openGraph when none was provided", () => {
-    const metadata = buildLocalizedMetadata("/about", {}, "fr");
-    expect(metadata.openGraph).toBeUndefined();
+  it("omits social metadata keys so the homepage inherits the layout defaults", () => {
+    const metadata = buildLocalizedMetadata("/", {}, "fr");
+    expect(metadata).not.toHaveProperty("openGraph");
+    expect(metadata).not.toHaveProperty("twitter");
   });
 });

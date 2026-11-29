@@ -62,14 +62,14 @@ export function buildLocalizedMetadata(
         ...(metadata.alternates?.languages ?? {}),
       },
     },
-    openGraph: metadataWithDefaultImages.openGraph
-      ? {
-          locale: OG_LOCALES[resolvedLocale],
-          ...metadataWithDefaultImages.openGraph,
-          url:
-            metadataWithDefaultImages.openGraph.url ??
-            getCanonicalUrl(pathname, resolvedLocale),
-        }
-      : undefined,
+    ...(metadataWithDefaultImages.openGraph && {
+      openGraph: {
+        locale: OG_LOCALES[resolvedLocale],
+        ...metadataWithDefaultImages.openGraph,
+        url:
+          metadataWithDefaultImages.openGraph.url ??
+          getCanonicalUrl(pathname, resolvedLocale),
+      },
+    }),
   };
 }
