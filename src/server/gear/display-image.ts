@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { gear } from "~/server/db/schema";
+import { brands, gear } from "~/server/db/schema";
 
 /**
  * SQL projection for public gear-card images.
@@ -14,4 +14,16 @@ export function getGearDisplayImageSql() {
       THEN COALESCE(NULLIF(${gear.thumbnailUrl}, ''), NULLIF(${gear.topViewUrl}, ''))
     ELSE ${gear.thumbnailUrl}
   END`;
+}
+
+// The root browse page keeps imageless gear only for prioritized brands.
+export function buildRootBrowseVisibilityClause() {
+  return sql`(
+    NULLIF(${getGearDisplayImageSql()}, '') IS NOT NULL
+    OR EXISTS (
+      SELECT 1 FROM ${brands}
+      WHERE ${brands.id} = ${gear.brandId}
+        AND ${brands.sortOrder} IS NOT NULL
+    )
+  )`;
 }

@@ -1,3 +1,4 @@
+import { drizzle } from "drizzle-orm/postgres-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
@@ -199,6 +200,36 @@ describe("developer webhook data", () => {
         nextAttemptAt: expect.any(Date),
       }),
     );
+  });
+
+  it("locks only delivery rows with an unqualified lock target in generated SQL", async () => {
+    const queryDb = drizzle.mock();
+    let generatedSql = "";
+    const tx = {
+      select: (fields: Parameters<typeof queryDb.select>[0]) => {
+        const selection = queryDb.select(fields);
+        const from = selection.from.bind(selection);
+        vi.spyOn(selection, "from").mockImplementation((table) => {
+          const query = from(table);
+          vi.spyOn(query, "execute").mockImplementation(async () => {
+            generatedSql = query.toSQL().sql;
+            return [];
+          });
+          return query;
+        });
+        return selection;
+      },
+    };
+    dbMocks.transaction.mockImplementation(async (callback) => callback(tx));
+
+    await expect(claimDueDeveloperWebhookDeliveries({
+      now: new Date("2026-11-01T12:00:00Z"),
+      staleLockBefore: new Date("2026-11-01T11:58:00Z"),
+      limit: 50,
+    })).resolves.toEqual([]);
+
+    expect(generatedSql).toMatch(/for update of "[^".]+" skip locked$/);
+    expect(generatedSql).toContain('"app"."developer_webhook_deliveries"');
   });
 
   it("records the time when an admin-visible delivery attempt is claimed", async () => {

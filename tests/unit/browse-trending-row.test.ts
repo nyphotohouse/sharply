@@ -306,12 +306,12 @@ describe("fetchBrowseTrendingRowItems", () => {
     expect(popularityServiceMocks.fetchTrending).toHaveBeenNthCalledWith(1, {
       timeframe: "7d",
       limit: 16,
-      filters: undefined,
+      filters: { rootBrowse: true },
     });
     expect(popularityServiceMocks.fetchTrending).toHaveBeenNthCalledWith(2, {
       timeframe: "30d",
       limit: 16,
-      filters: undefined,
+      filters: { rootBrowse: true },
     });
     expect(items.map((item) => item.slug)).toEqual(["a", "b", "c", "d"]);
     expect(items.map((item) => item.source)).toEqual([

@@ -213,6 +213,8 @@
     "latestReviewsTitle": "最新评论"
   },
   "gearDetail": {
+    "priceUsed": "二手",
+    "priceMsrp": "建议零售价",
     "usedPriceManagement": {
       "noResultYet": "暂无结果",
       "fetching": "获取中…",

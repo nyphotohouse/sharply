@@ -105,6 +105,9 @@ sorting should use these shared helpers or a server read model that already
 uses them. They should not read `mpbMaxPriceUsdCents` directly or implement a
 second fallback order.
 
+The gear page header shows one price with a localized Used or MSRP label
+based on the resolved price.
+
 The MPB purchase-link card is a deliberate exception: it may read the legacy
 MPB field to describe the MPB-specific source link. That is source-link
 presentation, not the primary gear-price resolver.

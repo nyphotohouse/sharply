@@ -26,7 +26,10 @@ import {
   LENS_FOCAL_LENGTH_SORT,
   lensFocalLengthSortExpression,
 } from "./lens-sort";
-import { getGearDisplayImageSql } from "../display-image";
+import {
+  buildRootBrowseVisibilityClause,
+  getGearDisplayImageSql,
+} from "../display-image";
 import {
   buildUsComparablePriceSql,
   buildUsHasComparablePriceSql,
@@ -178,6 +181,7 @@ export async function getMountsForBrand(brandId: string) {
 }
 
 export type SearchInput = {
+  rootBrowse?: boolean;
   brandId?: string;
   category?: GearCategorySlug;
   mountId?: string;
@@ -189,6 +193,7 @@ export async function searchGear(
 ): Promise<SearchGearResult> {
   const where: SQL[] = [buildPublishedGearClause()];
   if (input.brandId) where.push(eq(gear.brandId, input.brandId));
+  else if (input.rootBrowse) where.push(buildRootBrowseVisibilityClause());
   if (input.category)
     where.push(inArray(gear.gearType, gearCategoryToTypes[input.category]));
 
@@ -338,6 +343,7 @@ export async function getReleaseOrderedGearPage(params: {
   const where: SQL[] = [buildPublishedGearClause()];
   if (params.brandId) where.push(eq(gear.brandId, params.brandId));
   else if (params.brandSlug) where.push(eq(brands.slug, params.brandSlug));
+  else where.push(buildRootBrowseVisibilityClause());
 
   const rows = await db
     .select({

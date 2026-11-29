@@ -213,6 +213,8 @@
     "latestReviewsTitle": "Ulasan Terkini"
   },
   "gearDetail": {
+    "priceUsed": "Terpakai",
+    "priceMsrp": "Harga runcit disyorkan",
     "usedPriceManagement": {
       "noResultYet": "Tiada hasil lagi",
       "fetching": "Sedang mengambil…",

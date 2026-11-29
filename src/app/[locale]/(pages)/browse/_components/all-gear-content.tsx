@@ -65,7 +65,7 @@ export default async function AllGearContent({
   const trendingSlugs = await fetchTrendingSlugs({
     timeframe: "30d",
     limit: 20,
-    filters: brandId ? { brandId } : undefined,
+    filters: brandId ? { brandId } : { rootBrowse: true },
   });
 
   return (

@@ -22,7 +22,10 @@ import type {
   TrendingEntry,
   TrendingFiltersInput,
 } from "~/types/popularity";
-import { getGearDisplayImageSql } from "~/server/gear/display-image";
+import {
+  buildRootBrowseVisibilityClause,
+  getGearDisplayImageSql,
+} from "~/server/gear/display-image";
 
 const MIN_TRENDING_SCORE = 1;
 
@@ -55,6 +58,9 @@ function buildGearMountClause(mountId: string) {
 
 const TRENDING_REVALIDATE_SECONDS = 60 * 60 * 12;
 const GEAR_PAGE_TRENDING_REVALIDATE_SECONDS = 60 * 60 * 24 * 3;
+// Home revalidates daily and the nightly rollup invalidates the "trending" tag
+// after it writes new windows, so Home's baseline does not need the 12h value.
+export const STABLE_TRENDING_REVALIDATE_SECONDS = 60 * 60 * 24;
 
 /**
  * getTrendingData(timeframe, limit, filters)
@@ -80,6 +86,23 @@ export async function getTrendingData(
   return getTrendingDataWithCachePolicy(timeframe, limit, filters, offset, {
     cacheKeyPrefix: "pop-trending",
     revalidateSeconds: TRENDING_REVALIDATE_SECONDS,
+  });
+}
+
+/**
+ * Same ranking as `getTrendingData`, cached for 24h so the Home page (which
+ * server-renders this baseline) is not capped to the 12h trending interval.
+ * Shares the "trending" tag, so the nightly rollup still refreshes it.
+ */
+export async function getStableTrendingData(
+  timeframe: "7d" | "30d",
+  limit: number,
+  filters: TrendingFiltersInput = {},
+  offset = 0,
+) {
+  return getTrendingDataWithCachePolicy(timeframe, limit, filters, offset, {
+    cacheKeyPrefix: "pop-trending-stable",
+    revalidateSeconds: STABLE_TRENDING_REVALIDATE_SECONDS,
   });
 }
 
@@ -146,6 +169,7 @@ async function getTrendingDataWithCachePolicy(
     timeframe,
     String(limit),
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
     String(offset ?? 0),
@@ -188,6 +212,7 @@ async function queryTrendingData(
   ];
   // Optional scoping filters
   if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+  else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
   if (filters.mountId) conditions.push(buildGearMountClause(filters.mountId));
   if (filters.gearType) conditions.push(eq(gear.gearType, filters.gearType));
   conditions.push(sql`${scoreFormula} >= ${MIN_TRENDING_SCORE}`);
@@ -277,6 +302,7 @@ export async function getLiveTrendingSnapshot(
     currentUtcDate,
     String(limit),
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
     String(offset ?? 0),
@@ -297,6 +323,7 @@ export async function getLiveTrendingSnapshot(
         buildPublishedGearClause(),
       ];
       if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+      else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
       if (filters.mountId)
         conditions.push(buildGearMountClause(filters.mountId));
       if (filters.gearType)
@@ -388,6 +415,7 @@ export async function getTrendingTotalCount(
     "pop-trending-count",
     timeframe,
     filters.brandId ?? "-",
+    filters.rootBrowse ? "root-browse" : "-",
     filters.mountId ?? "-",
     filters.gearType ?? "-",
   ];
@@ -411,6 +439,7 @@ export async function getTrendingTotalCount(
         ${gearPopularityWindows.reviewSubmitsSum} * 2.5
       )`;
       if (filters.brandId) conditions.push(eq(gear.brandId, filters.brandId));
+      else if (filters.rootBrowse) conditions.push(buildRootBrowseVisibilityClause());
       if (filters.mountId)
         conditions.push(buildGearMountClause(filters.mountId));
       if (filters.gearType)
