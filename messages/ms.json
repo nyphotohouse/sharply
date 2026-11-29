@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Cari Sharply",
     "dialogDescription": "Cari gear, buka padanan terbaik atau bandingkan dua item.",
-    "ogSearchSubtitle": "Cari “{query}” dan gear lain di sharplyphoto.com.",
     "inputPlaceholder": "Cari Sharply",
     "clearSearch": "Kosongkan carian",
     "searchFor": "Cari \"{query}\"",

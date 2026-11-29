@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Sharply durchsuchen",
     "dialogDescription": "Suche nach Ausrüstung, öffne den besten Treffer oder vergleiche zwei Elemente.",
-    "ogSearchSubtitle": "Suche nach „{query}“ und weiterer Ausrüstung auf sharplyphoto.com.",
     "inputPlaceholder": "Sharply durchsuchen",
     "clearSearch": "Suche löschen",
     "searchFor": "Suche nach „{query}“",

@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Buscar en Sharply",
     "dialogDescription": "Busca equipo, abre la mejor coincidencia o compara dos elementos.",
-    "ogSearchSubtitle": "Busca “{query}” y más equipo en sharplyphoto.com.",
     "inputPlaceholder": "Buscar en Sharply",
     "clearSearch": "Borrar búsqueda",
     "searchFor": "Buscar “{query}”",

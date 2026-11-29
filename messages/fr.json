@@ -71,7 +71,6 @@
   "search": {
     "dialogTitle": "Rechercher sur Sharply",
     "dialogDescription": "Recherchez du matériel, ouvrez le meilleur résultat ou comparez deux éléments.",
-    "ogSearchSubtitle": "Recherchez « {query} » et d’autres équipements sur sharplyphoto.com.",
     "inputPlaceholder": "Rechercher sur Sharply",
     "clearSearch": "Effacer la recherche",
     "searchFor": "Rechercher « {query} »",

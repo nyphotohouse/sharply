@@ -23,7 +23,7 @@ live in `src/lib/seo/` and `src/app/sitemap.ts` / `src/app/robots.ts`.
   provide one; pages with explicit image lists keep them, including the empty
   list used by rumored gear. Gear detail pages keep their product images, and
   Focal Length Reference keeps its custom image.
-- Search images use the query as the title and a generic localized subtitle.
+- Search uses one localized card per language. Query text stays out of social metadata and images.
   Tag images use the resolved tag title and description. Shared gear lists use
   their list name and a localized “Shared by {owner}” subtitle. Editorial
   reviews use a localized review title and summary. News posts and learn
