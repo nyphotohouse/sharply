@@ -31,13 +31,14 @@ The central table that stores common gear information:
 - **Publication State**: `publicationState` controls whether the item is publicly visible
   - `PUBLISHED`: normal public gear page and discovery behavior
   - `RUMORED`: hidden from browse/search/feed/sitemap discovery, but still reachable by direct `/gear/[slug]` where it renders a pre-release placeholder page
-  - `HIDDEN`: emergency off switch; hidden from all public surfaces and direct public gear URLs return 404
+  - `HIDDEN`: hidden from all public discovery surfaces and direct public gear URLs return 404 unless `redirectGearId` points to a published canonical item
   - Indexed in the `gear` table to support public browse/search/trending/popularity filters
 - **User Notes**: `notes` — `text[]` for unstructured notes
 - **Commerce**: `mpbMaxPriceUsdCents` remains available for MPB-specific compatibility/fallback behavior. Source mappings, observations, estimates, projections, public display policy, and scheduled-fetch observability are documented in [`prices/`](./prices/) and summarized in [`used-price-system.md`](./used-price-system.md)
 - **Core Specs**: Physical dimensions (width, height, depth in mm), weight, and optional product lineage
   - `predecessorGearId` and `successorGearId` are nullable same-type self-references for the prior and next model respectively.
   - Editor relationship management keeps the two directions reciprocal. Deleting a referenced gear item sets the corresponding lineage field to `null`.
+  - `redirectGearId` is a separate nullable self-reference used when a hidden rumored item should permanently redirect its old URL to a published item. It is independent of product lineage and clears if the target is deleted.
 - **Timestamps**: Created/updated tracking
 
 ### Publication State vs. Completeness
@@ -507,6 +508,7 @@ To add a new gear type (e.g., tripods, lighting):
   disables all controls. Errors remain inline without closing the modal;
   success closes it and shows a toast action linking to the created gear page.
 - The admin gear table can switch publication state after creation.
+- The admin-only `/admin/rumors` page lists rumored gear with search and pagination. Admins can permanently delete an item or redirect its old URL to a published successor; redirecting hides and retains the rumor record.
 - Rumored pages intentionally keep edit tooling available so staff can fill out specs and supporting assets before launch.
 - Public-only actions that do not make sense before release should be disabled on rumored pages rather than exposed as if the item were live.
 

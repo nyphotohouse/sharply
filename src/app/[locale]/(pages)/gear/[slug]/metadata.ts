@@ -6,7 +6,11 @@ import { GetGearDisplayName } from "~/lib/gear/naming";
 import { resolveRegionFromCountryCode } from "~/lib/gear/region";
 import { buildGearMetaDescription } from "~/lib/seo/build-gear-meta-description";
 import { buildLocalizedMetadata } from "~/lib/seo/metadata";
-import { fetchGearBySlug, fetchStaffVerdict } from "~/server/gear/service";
+import {
+  fetchGearBySlug,
+  fetchGearRedirectTargetBySlug,
+  fetchStaffVerdict,
+} from "~/server/gear/service";
 import type { GearItem } from "~/types/gear";
 
 export async function generateGearPageMetadata(params: {
@@ -88,6 +92,10 @@ export async function generateGearPageMetadata(params: {
     );
   } catch (err: unknown) {
     if ((err as { status?: number })?.status === 404) {
+      const redirectTargetSlug = await fetchGearRedirectTargetBySlug(slug);
+      if (redirectTargetSlug) {
+        return generateGearPageMetadata({ locale, slug: redirectTargetSlug });
+      }
       return {
         title: t("itemNotFoundTitle"),
         description: t("itemNotFoundDescription"),

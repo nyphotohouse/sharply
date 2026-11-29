@@ -213,6 +213,8 @@
     "latestReviewsTitle": "Neueste Reviews"
   },
   "gearDetail": {
+    "priceUsed": "Gebraucht",
+    "priceMsrp": "UVP",
     "usedPriceManagement": {
       "noResultYet": "Noch kein Ergebnis",
       "fetching": "Wird abgerufen…",

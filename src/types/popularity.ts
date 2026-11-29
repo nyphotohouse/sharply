@@ -4,6 +4,7 @@ import type { PriceProjection } from "~/lib/pricing/display-price";
 import type { GearAlias } from "~/types/gear";
 
 export type TrendingFiltersInput = {
+  rootBrowse?: boolean;
   brandId?: string;
   mountId?: string;
   gearType?: GearType;

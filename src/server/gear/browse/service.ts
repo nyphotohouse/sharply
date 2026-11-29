@@ -115,7 +115,9 @@ export async function fetchBrowseTrendingRowItems(params: {
 }): Promise<BrowseTrendingRowItem[]> {
   const limit = Math.max(1, Math.floor(params.limit ?? 3));
   const candidateLimit = Math.max(limit * 4, 12);
-  const filters = params.brandId ? { brandId: params.brandId } : undefined;
+  const filters = params.brandId
+    ? { brandId: params.brandId }
+    : { rootBrowse: true };
 
   const [trending7d, trending30d, newestPage] = await Promise.all([
     fetchTrending({
@@ -187,7 +189,7 @@ export async function loadHubData(params: {
   if (depth === 0) {
     const lists = effectiveBrand
       ? await searchGear({ brandId: effectiveBrand.id, filters })
-      : await searchGear({ filters });
+      : await searchGear({ filters, rootBrowse: true });
     const listsWithAliases = await attachAliasesToLists(lists);
     return {
       depth,

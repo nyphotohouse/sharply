@@ -41,6 +41,7 @@ import {
   Camera,
   CombineIcon,
   HelpCircle,
+  Lightbulb,
   ListCheck,
   Lock,
   Plus,
@@ -82,6 +83,12 @@ const sidebarItems: SidebarItem[] = [
     href: "/admin/gear",
     icon: <Camera className="size-5" />,
     allowed: ["EDITOR", "ADMIN", "SUPERADMIN"],
+  },
+  {
+    label: "Rumors",
+    href: "/admin/rumors",
+    icon: <Lightbulb className="size-5" />,
+    allowed: ["ADMIN", "SUPERADMIN"],
   },
   {
     label: "Pricing",

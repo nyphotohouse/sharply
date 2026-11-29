@@ -213,6 +213,8 @@
     "latestReviewsTitle": "Últimas reseñas"
   },
   "gearDetail": {
+    "priceUsed": "Usado",
+    "priceMsrp": "PVP recomendado",
     "usedPriceManagement": {
       "noResultYet": "Aún no hay resultado",
       "fetching": "Obteniendo…",

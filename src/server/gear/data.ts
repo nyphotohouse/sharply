@@ -92,6 +92,39 @@ export async function getGearIdBySlug(slug: string): Promise<string | null> {
   return row[0]?.id ?? null;
 }
 
+export async function getGearRedirectTargetBySlug(
+  slug: string,
+): Promise<string | null> {
+  const [source] = await db
+    .select({
+      redirectGearId: gear.redirectGearId,
+      publicationState: gear.publicationState,
+    })
+    .from(gear)
+    .where(eq(gear.slug, slug))
+    .limit(1);
+
+  if (
+    source?.publicationState !== GEAR_PUBLICATION_STATES.HIDDEN ||
+    !source.redirectGearId
+  ) {
+    return null;
+  }
+
+  const [target] = await db
+    .select({ slug: gear.slug })
+    .from(gear)
+    .where(
+      and(
+        eq(gear.id, source.redirectGearId),
+        eq(gear.publicationState, GEAR_PUBLICATION_STATES.PUBLISHED),
+      ),
+    )
+    .limit(1);
+
+  return target?.slug ?? null;
+}
+
 export async function fetchGearSummariesBySlugs(
   slugs: string[],
 ): Promise<GearSummary[]> {
