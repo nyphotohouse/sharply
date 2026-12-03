@@ -58,7 +58,7 @@ export function GearPriceDisplay({
         <>
           <ApproximatePriceText value={priceDisplay} />
           <span className="text-muted-foreground ml-2 text-sm font-normal sm:text-lg">
-            [{t(price.condition === "USED" ? "priceUsed" : "priceMsrp")}]
+            {t(price.condition === "USED" ? "priceUsed" : "priceMsrp")}
           </span>
         </>
       )}
