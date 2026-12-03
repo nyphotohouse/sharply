@@ -128,17 +128,11 @@ export default async function ComparePage({
       <div className="mx-auto mt-24 min-h-screen max-w-6xl space-y-0 px-4 py-8">
         <section className="space-y-6">
           <div className="grid grid-cols-2 gap-8 text-4xl font-semibold md:text-5xl">
-            <div className="flex flex-col items-end text-right">
+            <div className="flex flex-col items-start text-left">
               <p className="text-muted-foreground text-sm tracking-wide uppercase">
                 {aBrand || "Unknown brand"}
               </p>
               <div className="flex w-full items-center justify-between gap-5">
-                <CompareReplaceButton
-                  currentSlug={slugA}
-                  otherSlug={slugB}
-                  currentGearType={a?.gearType}
-                  currentName={aName}
-                />
                 {slugA ? (
                   <Link
                     href={`/gear/${slugA}`}
@@ -149,6 +143,12 @@ export default async function ComparePage({
                 ) : (
                   <p className="leading-tight">{aName || slugA}</p>
                 )}
+                <CompareReplaceButton
+                  currentSlug={slugA}
+                  otherSlug={slugB}
+                  currentGearType={a?.gearType}
+                  currentName={aName}
+                />
               </div>
             </div>
             <div className="flex flex-col items-start text-left">
