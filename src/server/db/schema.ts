@@ -4,6 +4,7 @@ import {
   boolean,
   date as dateCol,
   decimal,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -2208,6 +2209,37 @@ export const ownerships = appSchema.table(
     primaryKey({ columns: [t.userId, t.gearId] }),
     index("ownership_gear_idx").on(t.gearId),
     index("ownership_colorway_idx").on(t.colorwayId),
+  ],
+);
+
+/**
+ * Additional physical copies of an owned gear item (e.g. two bodies of the
+ * same camera). The `ownerships` row itself is always the first copy, so
+ * ownership counts (popularity, badges) stay one-per-user. Each extra copy has
+ * its own collection colorway. Rows cascade with their parent ownership.
+ */
+export const ownershipCopies = appSchema.table(
+  "ownership_copies",
+  (d) => ({
+    id: d
+      .varchar("id", { length: 36 })
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    userId: d.varchar("user_id", { length: 255 }).notNull(),
+    gearId: d.varchar("gear_id", { length: 36 }).notNull(),
+    colorwayId: d
+      .varchar("colorway_id", { length: 36 })
+      .references(() => gearColorways.id, { onDelete: "set null" }),
+    createdAt,
+  }),
+  (t) => [
+    foreignKey({
+      name: "ownership_copies_ownership_fk",
+      columns: [t.userId, t.gearId],
+      foreignColumns: [ownerships.userId, ownerships.gearId],
+    }).onDelete("cascade"),
+    index("ownership_copies_user_gear_idx").on(t.userId, t.gearId),
+    index("ownership_copies_colorway_idx").on(t.colorwayId),
   ],
 );
 

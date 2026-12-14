@@ -43,6 +43,7 @@ import {
   imageRequests,
   lensSpecs,
   mounts,
+  ownershipCopies,
   ownerships,
   popularityEvents,
   rawSamples,
@@ -1401,6 +1402,140 @@ export async function updateOwnershipColorway(params: {
     });
 
   return updated[0] ?? null;
+}
+
+// --- Extra owned copies (beyond the primary `ownerships` row) ---
+
+export type OwnershipCopyRow = typeof ownershipCopies.$inferSelect;
+
+/** Extra copies for a user's owned gear, oldest first (stable display order). */
+export async function fetchOwnershipCopiesForUser(
+  userId: string,
+  gearIds: string[],
+): Promise<OwnershipCopyRow[]> {
+  if (!gearIds.length) return [];
+
+  return db
+    .select()
+    .from(ownershipCopies)
+    .where(
+      and(
+        eq(ownershipCopies.userId, userId),
+        inArray(ownershipCopies.gearId, gearIds),
+      ),
+    )
+    .orderBy(asc(ownershipCopies.createdAt), asc(ownershipCopies.id));
+}
+
+export async function countOwnershipCopies(
+  userId: string,
+  gearId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(ownershipCopies)
+    .where(
+      and(
+        eq(ownershipCopies.userId, userId),
+        eq(ownershipCopies.gearId, gearId),
+      ),
+    );
+  return Number(row?.value ?? 0);
+}
+
+export async function insertOwnershipCopy(params: {
+  userId: string;
+  gearId: string;
+  colorwayId: string | null;
+}): Promise<OwnershipCopyRow | null> {
+  const inserted = await db
+    .insert(ownershipCopies)
+    .values({
+      userId: params.userId,
+      gearId: params.gearId,
+      colorwayId: params.colorwayId,
+    })
+    .returning();
+  return inserted[0] ?? null;
+}
+
+export async function updateOwnershipCopyColorway(params: {
+  userId: string;
+  gearId: string;
+  copyId: string;
+  colorwayId: string | null;
+}): Promise<OwnershipCopyRow | null> {
+  const updated = await db
+    .update(ownershipCopies)
+    .set({ colorwayId: params.colorwayId })
+    .where(
+      and(
+        eq(ownershipCopies.id, params.copyId),
+        eq(ownershipCopies.userId, params.userId),
+        eq(ownershipCopies.gearId, params.gearId),
+      ),
+    )
+    .returning();
+  return updated[0] ?? null;
+}
+
+export async function deleteOwnershipCopy(params: {
+  userId: string;
+  gearId: string;
+  copyId: string;
+}): Promise<OwnershipCopyRow | null> {
+  const deleted = await db
+    .delete(ownershipCopies)
+    .where(
+      and(
+        eq(ownershipCopies.id, params.copyId),
+        eq(ownershipCopies.userId, params.userId),
+        eq(ownershipCopies.gearId, params.gearId),
+      ),
+    )
+    .returning();
+  return deleted[0] ?? null;
+}
+
+/**
+ * Removes the primary copy while keeping ownership: the oldest extra copy's
+ * colorway moves onto the `ownerships` row and that extra row is deleted.
+ * Returns the promoted copy, or null when there were no extras to promote.
+ */
+export async function promoteOldestOwnershipCopy(params: {
+  userId: string;
+  gearId: string;
+}): Promise<OwnershipCopyRow | null> {
+  return db.transaction(async (tx) => {
+    const [oldestCopy] = await tx
+      .select()
+      .from(ownershipCopies)
+      .where(
+        and(
+          eq(ownershipCopies.userId, params.userId),
+          eq(ownershipCopies.gearId, params.gearId),
+        ),
+      )
+      .orderBy(asc(ownershipCopies.createdAt), asc(ownershipCopies.id))
+      .limit(1)
+      .for("update");
+    if (!oldestCopy) return null;
+
+    await tx
+      .update(ownerships)
+      .set({ colorwayId: oldestCopy.colorwayId })
+      .where(
+        and(
+          eq(ownerships.userId, params.userId),
+          eq(ownerships.gearId, params.gearId),
+        ),
+      );
+    await tx
+      .delete(ownershipCopies)
+      .where(eq(ownershipCopies.id, oldestCopy.id));
+
+    return oldestCopy;
+  });
 }
 
 export async function hasImageRequest(

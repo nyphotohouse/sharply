@@ -12,6 +12,7 @@ import {
   isRumoredGear,
 } from "~/lib/gear/publication-state";
 import { allowsAutoApprovalOverwrite } from "~/lib/gear/change-request-field-policy";
+import { MAX_OWNED_COPIES_PER_GEAR } from "~/lib/collection/owned-copies";
 import {
   getVariableApertureProfileEndpoints,
   normalizeApertureProfile,
@@ -49,9 +50,11 @@ import {
   addOwnership as addOwnershipData,
   addToWishlist as addToWishlistData,
   countApprovedGearEditsByUser,
+  countOwnershipCopies,
   countPendingEditsForGear,
   createGearEditProposal,
   createReview as createReviewData,
+  deleteOwnershipCopy,
   deleteRawSample,
   deleteReviewById as deleteReviewByIdData,
   fetchAllGearExportRowsData,
@@ -88,10 +91,12 @@ import {
   hasOpenReviewFlag as hasOpenReviewFlagData,
   hasPendingEditsForGear,
   insertAuditLog as insertAuditLogData,
+  insertOwnershipCopy,
   insertRawSample,
   insertReviewFlag as insertReviewFlagData,
   isInWishlist as isInWishlistData,
   isOwned as isOwnedData,
+  promoteOldestOwnershipCopy,
   removeFromWishlist as removeFromWishlistData,
   removeImageRequest as removeImageRequestData,
   removeOwnership as removeOwnershipData,
@@ -102,6 +107,7 @@ import {
   updateGearInstructionManualLink as updateGearInstructionManualLinkData,
   updateGearEditMetadata as updateGearEditMetadataData,
   updateOwnershipColorway as updateOwnershipColorwayData,
+  updateOwnershipCopyColorway,
   upsertStaffVerdictByGearIdData,
   type ContributorRow,
   type GearAlternativeRow,
@@ -114,7 +120,10 @@ import {
   mapGearRowsToHomeActivityItems,
   type HomeActivityItem,
 } from "./home-activity";
-import { fetchOwnedGearItemForUser } from "../users/service";
+import {
+  fetchOwnedGearCopiesForUser,
+  fetchOwnedGearItemForUser,
+} from "../users/service";
 
 // Internal low-level reads moved to data.ts
 
@@ -449,51 +458,148 @@ export async function toggleOwnership(slug: string, action: "add" | "remove") {
 const ownedGearColorwayInput = z.object({
   gearId: z.string().trim().min(1, "Gear is required"),
   colorwayId: z.string().trim().min(1).nullable(),
+  // null/omitted = primary ownership row; otherwise an extra copy id.
+  copyId: z.string().trim().min(1).nullable().optional(),
 });
+
+const addOwnedGearCopyInput = z.object({
+  gearId: z.string().trim().min(1, "Gear is required"),
+  colorwayId: z.string().trim().min(1).nullable().optional(),
+});
+
+const removeOwnedGearCopyInput = z.object({
+  gearId: z.string().trim().min(1, "Gear is required"),
+  copyId: z.string().trim().min(1).nullable(),
+});
+
+function ownershipNotFoundError() {
+  return Object.assign(new Error("OWNERSHIP_NOT_FOUND"), { status: 404 });
+}
+
+async function assertOwnedOrThrow(gearId: string, userId: string) {
+  const owned = await isOwned(gearId, userId);
+  if (!owned) throw ownershipNotFoundError();
+}
+
+/** Collection colorways must belong to the gear and have a front view image. */
+async function assertCollectionColorwayOrThrow(
+  gearId: string,
+  colorwayId: string | null,
+) {
+  if (colorwayId === null) return;
+
+  const colorways = await fetchGearColorwaysByGearId(gearId);
+  const selectedColorway =
+    colorways.find((colorway) => colorway.id === colorwayId) ?? null;
+
+  if (!selectedColorway) {
+    throw Object.assign(new Error("INVALID_OWNERSHIP_COLORWAY"), {
+      status: 400,
+    });
+  }
+
+  if (!selectedColorway.frontImageUrl) {
+    throw Object.assign(new Error("OWNERSHIP_COLORWAY_FRONT_IMAGE_REQUIRED"), {
+      status: 400,
+    });
+  }
+}
 
 export async function updateOwnedGearColorway(body: unknown) {
   const { user } = await getSessionOrThrow();
   const input = ownedGearColorwayInput.parse(body ?? {});
+  const copyId = input.copyId ?? null;
 
-  const owned = await isOwned(input.gearId, user.id);
-  if (!owned) {
-    throw Object.assign(new Error("OWNERSHIP_NOT_FOUND"), { status: 404 });
-  }
+  await assertOwnedOrThrow(input.gearId, user.id);
+  await assertCollectionColorwayOrThrow(input.gearId, input.colorwayId);
 
-  if (input.colorwayId !== null) {
-    const colorways = await fetchGearColorwaysByGearId(input.gearId);
-    const selectedColorway =
-      colorways.find((colorway) => colorway.id === input.colorwayId) ?? null;
+  const updated =
+    copyId === null
+      ? await updateOwnershipColorway({
+          gearId: input.gearId,
+          userId: user.id,
+          colorwayId: input.colorwayId,
+        })
+      : await updateOwnershipCopyColorway({
+          gearId: input.gearId,
+          userId: user.id,
+          copyId,
+          colorwayId: input.colorwayId,
+        });
+  if (!updated) throw ownershipNotFoundError();
 
-    if (!selectedColorway) {
-      throw Object.assign(new Error("INVALID_OWNERSHIP_COLORWAY"), {
-        status: 400,
-      });
-    }
-
-    if (!selectedColorway.frontImageUrl) {
-      throw Object.assign(
-        new Error("OWNERSHIP_COLORWAY_FRONT_IMAGE_REQUIRED"),
-        { status: 400 },
-      );
-    }
-  }
-
-  const updated = await updateOwnershipColorway({
-    gearId: input.gearId,
-    userId: user.id,
-    colorwayId: input.colorwayId,
-  });
-  if (!updated) {
-    throw Object.assign(new Error("OWNERSHIP_NOT_FOUND"), { status: 404 });
-  }
-
-  const item = await fetchOwnedGearItemForUser(user.id, input.gearId);
-  if (!item) {
-    throw Object.assign(new Error("OWNERSHIP_NOT_FOUND"), { status: 404 });
-  }
+  const item = await fetchOwnedGearItemForUser(user.id, input.gearId, copyId);
+  if (!item) throw ownershipNotFoundError();
 
   return { item };
+}
+
+/** Adds another physical copy of an already-owned gear item. */
+export async function addOwnedGearCopy(body: unknown) {
+  const { user } = await getSessionOrThrow();
+  const input = addOwnedGearCopyInput.parse(body ?? {});
+  const colorwayId = input.colorwayId ?? null;
+
+  await assertOwnedOrThrow(input.gearId, user.id);
+
+  // +1 for the primary ownership row.
+  const totalCopies = (await countOwnershipCopies(user.id, input.gearId)) + 1;
+  if (totalCopies >= MAX_OWNED_COPIES_PER_GEAR) {
+    throw Object.assign(new Error("OWNED_COPY_LIMIT_REACHED"), {
+      status: 400,
+    });
+  }
+
+  await assertCollectionColorwayOrThrow(input.gearId, colorwayId);
+
+  const inserted = await insertOwnershipCopy({
+    userId: user.id,
+    gearId: input.gearId,
+    colorwayId,
+  });
+  if (!inserted) throw ownershipNotFoundError();
+
+  const item = await fetchOwnedGearItemForUser(
+    user.id,
+    input.gearId,
+    inserted.id,
+  );
+  if (!item) throw ownershipNotFoundError();
+
+  return { item };
+}
+
+/**
+ * Removes one copy while the user still owns at least one other copy. Removing
+ * the primary copy promotes the oldest extra copy in its place. Removing the
+ * last remaining copy is ownership removal and goes through `toggleOwnership`.
+ * Returns every remaining copy so clients can resync copy identities.
+ */
+export async function removeOwnedGearCopy(body: unknown) {
+  const { user } = await getSessionOrThrow();
+  const input = removeOwnedGearCopyInput.parse(body ?? {});
+
+  await assertOwnedOrThrow(input.gearId, user.id);
+
+  if (input.copyId === null) {
+    const promoted = await promoteOldestOwnershipCopy({
+      userId: user.id,
+      gearId: input.gearId,
+    });
+    if (!promoted) {
+      throw Object.assign(new Error("LAST_OWNED_COPY"), { status: 400 });
+    }
+  } else {
+    const deleted = await deleteOwnershipCopy({
+      userId: user.id,
+      gearId: input.gearId,
+      copyId: input.copyId,
+    });
+    if (!deleted) throw ownershipNotFoundError();
+  }
+
+  const items = await fetchOwnedGearCopiesForUser(user.id, input.gearId);
+  return { items };
 }
 
 export async function toggleImageRequest(
