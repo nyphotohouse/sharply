@@ -29,6 +29,8 @@ import {
 import {
   fetchGearAliasesByGearIds,
   fetchGearColorwaysByGearIds,
+  fetchOwnershipCopiesForUser,
+  type OwnershipCopyRow,
 } from "~/server/gear/data";
 import type { GearItem, Mount } from "~/types/gear";
 import { createNotificationData } from "../notifications/data";
@@ -244,23 +246,32 @@ async function fetchOwnedGearItems(
   if (!rows.length) return [];
 
   const gearIdentifiers = rows.map((row) => row.gear.id);
-  const [mountRows, aliasesById, colorwaysByGearId] = await Promise.all([
-    db
-      .select({
-        gearId: gearMounts.gearId,
-        mount: mounts,
-      })
-      .from(gearMounts)
-      .leftJoin(mounts, eq(gearMounts.mountId, mounts.id))
-      .where(
-        sql`${gearMounts.gearId} IN (${sql.join(
-          gearIdentifiers.map((currentGearId) => sql`${currentGearId}`),
-          sql`, `,
-        )})`,
-      ),
-    fetchGearAliasesByGearIds(gearIdentifiers),
-    fetchGearColorwaysByGearIds(gearIdentifiers),
-  ]);
+  const [mountRows, aliasesById, colorwaysByGearId, copyRows] =
+    await Promise.all([
+      db
+        .select({
+          gearId: gearMounts.gearId,
+          mount: mounts,
+        })
+        .from(gearMounts)
+        .leftJoin(mounts, eq(gearMounts.mountId, mounts.id))
+        .where(
+          sql`${gearMounts.gearId} IN (${sql.join(
+            gearIdentifiers.map((currentGearId) => sql`${currentGearId}`),
+            sql`, `,
+          )})`,
+        ),
+      fetchGearAliasesByGearIds(gearIdentifiers),
+      fetchGearColorwaysByGearIds(gearIdentifiers),
+      fetchOwnershipCopiesForUser(userId, gearIdentifiers),
+    ]);
+
+  const copiesByGearId = new Map<string, OwnershipCopyRow[]>();
+  for (const copyRow of copyRows) {
+    const existingCopies = copiesByGearId.get(copyRow.gearId) ?? [];
+    existingCopies.push(copyRow);
+    copiesByGearId.set(copyRow.gearId, existingCopies);
+  }
 
   const mountsByGearId = new Map<string, Mount[]>();
   for (const mountRow of mountRows) {
@@ -270,7 +281,9 @@ async function fetchOwnedGearItems(
     mountsByGearId.set(mountRow.gearId, existingMounts);
   }
 
-  return rows.map((row) => {
+  // One GearItem per physical copy: the primary ownership row first, then any
+  // extra copies (oldest first), each carrying its own colorway selection.
+  return rows.flatMap((row) => {
     const gearRecord = row.gear;
     const gearMountsForItem = mountsByGearId.get(gearRecord.id) ?? [];
     const mountIdentifierList =
@@ -280,24 +293,37 @@ async function fetchOwnedGearItems(
           ? [gearRecord.mountId]
           : null;
     const colorways = colorwaysByGearId.get(gearRecord.id) ?? [];
-    const selectedColorwayId = row.ownerships.colorwayId ?? null;
+    const copySelections = [
+      {
+        ownershipCopyId: null,
+        selectedColorwayId: row.ownerships.colorwayId ?? null,
+      },
+      ...(copiesByGearId.get(gearRecord.id) ?? []).map((copyRow) => ({
+        ownershipCopyId: copyRow.id,
+        selectedColorwayId: copyRow.colorwayId ?? null,
+      })),
+    ];
 
-    return {
-      ...gearRecord,
-      thumbnailUrl: getEffectiveCollectionThumbnail({
-        baseThumbnailUrl: gearRecord.thumbnailUrl,
-        colorways,
-        selectedColorwayId,
-      }),
-      brands: row.brands ?? null,
-      mounts: gearMountsForItem[0] ?? null,
-      mountIds: mountIdentifierList,
-      lensSpecs: row.lens_specs ?? null,
-      fixedLensSpecs: row.fixed_lens_specs ?? null,
-      regionalAliases: aliasesById.get(gearRecord.id) ?? [],
-      colorways,
-      selectedColorwayId,
-    } satisfies GearItem;
+    return copySelections.map(
+      ({ ownershipCopyId, selectedColorwayId }) =>
+        ({
+          ...gearRecord,
+          thumbnailUrl: getEffectiveCollectionThumbnail({
+            baseThumbnailUrl: gearRecord.thumbnailUrl,
+            colorways,
+            selectedColorwayId,
+          }),
+          brands: row.brands ?? null,
+          mounts: gearMountsForItem[0] ?? null,
+          mountIds: mountIdentifierList,
+          lensSpecs: row.lens_specs ?? null,
+          fixedLensSpecs: row.fixed_lens_specs ?? null,
+          regionalAliases: aliasesById.get(gearRecord.id) ?? [],
+          colorways,
+          selectedColorwayId,
+          ownershipCopyId,
+        }) satisfies GearItem,
+    );
   });
 }
 
@@ -314,9 +340,21 @@ export async function fetchUserOwnedItems(userId: string): Promise<GearItem[]> {
 export async function fetchOwnedGearItemForUser(
   userId: string,
   gearId: string,
+  ownershipCopyId: string | null = null,
 ): Promise<GearItem | null> {
   const items = await fetchOwnedGearItems(userId, gearId);
-  return items[0] ?? null;
+  return (
+    items.find((item) => (item.ownershipCopyId ?? null) === ownershipCopyId) ??
+    null
+  );
+}
+
+/** Every owned copy of one gear item for a user (primary first). */
+export async function fetchOwnedGearCopiesForUser(
+  userId: string,
+  gearId: string,
+): Promise<GearItem[]> {
+  return fetchOwnedGearItems(userId, gearId);
 }
 
 export async function fetchUsersWithAnniversaryToday(): Promise<
