@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   calls: [] as string[],
   insertPayload: null as unknown,
+  updatePayload: null as unknown,
   failInsert: false,
   last: null as unknown,
 }));
@@ -28,10 +29,11 @@ const dbMocks = vi.hoisted(() => ({
         }),
       })),
       update: vi.fn(() => ({
-        set: vi.fn(() => ({
+        set: vi.fn((payload: unknown) => ({
           where: vi.fn(() => ({
             returning: vi.fn(async () => {
               state.calls.push("update");
+              state.updatePayload = payload;
               return [{ id: "gear-1" }];
             }),
           })),
@@ -91,12 +93,13 @@ describe("persistGearPriceProjectionData", () => {
   beforeEach(() => {
     state.calls = [];
     state.insertPayload = null;
+    state.updatePayload = null;
     state.failInsert = false;
     state.last = null;
     vi.clearAllMocks();
   });
 
-  it("writes estimates and the projection through one transaction", async () => {
+  it("writes estimates and the projection in one transaction without touching the gear timestamp", async () => {
     await persistGearPriceProjectionData({
       gearId: "gear-1",
       projection: {},
@@ -106,6 +109,7 @@ describe("persistGearPriceProjectionData", () => {
     expect(dbMocks.transaction).toHaveBeenCalledTimes(1);
     expect(state.calls).toEqual(["insert", "update"]);
     expect(state.insertPayload).toEqual({ ...estimate, gearId: "gear-1" });
+    expect(state.updatePayload).toEqual({ usedPriceProjection: {} });
   });
 
   it("suppresses identical history without clearing the projection", async () => {
