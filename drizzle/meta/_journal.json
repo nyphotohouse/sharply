@@ -267,6 +267,13 @@
       "when": 1795973417134,
       "tag": "0037_short_misty_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798666554331,
+      "tag": "0038_groovy_elektra",
+      "breakpoints": true
     }
   ]
 }
