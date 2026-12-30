@@ -87,6 +87,7 @@ const notificationDataMocks = vi.hoisted(() => ({
 const gearDataMocks = vi.hoisted(() => ({
   fetchGearAliasesByGearIds: vi.fn(),
   fetchGearColorwaysByGearIds: vi.fn(),
+  fetchOwnershipCopiesForUser: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -128,6 +129,79 @@ describe("owned item read model", () => {
     dbState.selectResults = [];
     gearDataMocks.fetchGearAliasesByGearIds.mockResolvedValue(new Map());
     gearDataMocks.fetchGearColorwaysByGearIds.mockResolvedValue(new Map());
+    gearDataMocks.fetchOwnershipCopiesForUser.mockResolvedValue([]);
+  });
+
+  it("returns one item per owned copy, each with its own colorway", async () => {
+    dbState.selectResults.push(
+      [
+        {
+          ownerships: { colorwayId: "cw-silver" },
+          gear: {
+            id: "gear-1",
+            brandId: "brand-1",
+            mountId: null,
+            name: "Fujifilm X100VI",
+            slug: "fujifilm-x100vi",
+            gearType: "CAMERA",
+            thumbnailUrl: "https://cdn.example.com/default-front.webp",
+          },
+          brands: null,
+          lens_specs: null,
+          fixed_lens_specs: null,
+        },
+      ],
+      [],
+    );
+    gearDataMocks.fetchOwnershipCopiesForUser.mockResolvedValue([
+      { id: "copy-1", userId: "user-1", gearId: "gear-1", colorwayId: "cw-black" },
+      { id: "copy-2", userId: "user-1", gearId: "gear-1", colorwayId: null },
+    ]);
+    gearDataMocks.fetchGearColorwaysByGearIds.mockResolvedValue(
+      new Map([
+        [
+          "gear-1",
+          [
+            { id: "cw-silver", frontImageUrl: "https://cdn.example.com/silver.webp" },
+            { id: "cw-black", frontImageUrl: "https://cdn.example.com/black.webp" },
+          ],
+        ],
+      ]),
+    );
+
+    const result = await fetchUserOwnedItems("user-1");
+
+    expect(gearDataMocks.fetchOwnershipCopiesForUser).toHaveBeenCalledWith(
+      "user-1",
+      ["gear-1"],
+    );
+    expect(
+      result.map((item) => ({
+        id: item.id,
+        ownershipCopyId: item.ownershipCopyId,
+        selectedColorwayId: item.selectedColorwayId,
+        thumbnailUrl: item.thumbnailUrl,
+      })),
+    ).toEqual([
+      {
+        id: "gear-1",
+        ownershipCopyId: null,
+        selectedColorwayId: "cw-silver",
+        thumbnailUrl: "https://cdn.example.com/silver.webp",
+      },
+      {
+        id: "gear-1",
+        ownershipCopyId: "copy-1",
+        selectedColorwayId: "cw-black",
+        thumbnailUrl: "https://cdn.example.com/black.webp",
+      },
+      {
+        id: "gear-1",
+        ownershipCopyId: "copy-2",
+        selectedColorwayId: null,
+        thumbnailUrl: "https://cdn.example.com/default-front.webp",
+      },
+    ]);
   });
 
   it("uses the selected front-view colorway as the collection thumbnail", async () => {

@@ -4,7 +4,9 @@ import "server-only";
 import { classifyBotTraffic } from "~/server/security/botid";
 import { revalidateGearPages } from "~/server/revalidation";
 import {
+  addOwnedGearCopy,
   addRawSampleToGear,
+  removeOwnedGearCopy,
   removeRawSampleFromGear,
   submitGearEditProposal,
   submitReview,
@@ -40,6 +42,14 @@ export async function actionToggleOwnership(
 
 export async function actionUpdateOwnedGearColorway(body: unknown) {
   return updateOwnedGearColorway(body);
+}
+
+export async function actionAddOwnedGearCopy(body: unknown) {
+  return addOwnedGearCopy(body);
+}
+
+export async function actionRemoveOwnedGearCopy(body: unknown) {
+  return removeOwnedGearCopy(body);
 }
 
 export async function actionToggleImageRequest(

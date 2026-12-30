@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useCompareRowScale } from "~/components/compare/use-compare-row-scale";
+import { getOwnedCopyKey } from "~/lib/collection/owned-copies";
 import type { GearItem } from "~/types/gear";
 import { CollectionCard } from "./collection-card";
 import {
@@ -191,11 +192,11 @@ export function CollectionGrid(props: { items: GearItem[] }) {
 
 				return (
 					<div
-						key={rowItems.map((item) => item.id).join("-")}
+						key={rowItems.map((item) => getOwnedCopyKey(item)).join("-")}
 						className="flex flex-col items-stretch gap-8 md:flex-row md:justify-center md:gap-12"
 					>
 						{rowItems.map((item) => (
-							<div key={item.id} className="w-full md:w-auto">
+							<div key={getOwnedCopyKey(item)} className="w-full md:w-auto">
 								<CollectionCard
 									item={item}
 									displayWidthPixels={

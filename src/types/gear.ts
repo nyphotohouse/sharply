@@ -88,6 +88,8 @@ export type GearItem = Gear & {
   colorways?: GearColorway[] | null;
   tags?: GearTagDisplay[] | null;
   selectedColorwayId?: string | null;
+  /** Owned-collection reads only: null = primary ownership row, otherwise an extra copy id. */
+  ownershipCopyId?: string | null;
 };
 
 export type PopularityEventType =

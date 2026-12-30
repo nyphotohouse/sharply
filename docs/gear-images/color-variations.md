@@ -14,7 +14,7 @@ The first colorway's front, top, rear, left-side, and right-side images are mirr
 
 `gear_colorways` stores a gear foreign key, stable per-gear slug, display name, two normalized `#RRGGBB` swatch colors, sort order, optional front/top/rear/left/right image URLs, and timestamps. Rear and side images are valid only for `CAMERA` and `ANALOG_CAMERA` gear.
 
-`ownerships` can optionally store a selected `colorwayId` for collection presentation. The relationship is nullable and uses `ON DELETE SET NULL` semantics so collection rows stay valid if a colorway is later removed.
+`ownerships` can optionally store a selected `colorwayId` for collection presentation. The relationship is nullable and uses `ON DELETE SET NULL` semantics so collection rows stay valid if a colorway is later removed. Extra owned copies in `ownership_copies` carry their own `colorwayId` with the same semantics (see [Owned copies](../features/owned-copies.md)).
 
 Schema changes are made only in `src/server/db/schema.ts`. Agents must not generate or apply the migration; the project owner runs the normal Drizzle migration workflow.
 
@@ -28,7 +28,7 @@ All mutations use `server/admin/colorways` through data → service → actions.
 
 ## Collection display
 
-Owned gear can store a per-user collection colorway selection. The collection manager only offers colorways that have a `frontImageUrl`, and it only shows the picker when an item has more than one eligible front-view colorway.
+Owned gear can store a per-user collection colorway selection for each owned copy, so two copies of one camera can show different colors. The collection manager only offers colorways that have a `frontImageUrl`, and it only shows the picker when an item has more than one eligible front-view colorway.
 
 Collection cards and profile collection rows use the selected colorway's `frontImageUrl` when the saved `colorwayId` is still valid. If the saved selection is missing, deleted, or no longer has a front image, collection display falls back to the gear's normal mirrored default thumbnail.
 

@@ -605,7 +605,7 @@ export async function persistGearPriceProjectionData(input: {
 
     const [updatedGear] = await tx
       .update(gear)
-      .set({ usedPriceProjection: input.projection, updatedAt: new Date() })
+      .set({ usedPriceProjection: input.projection })
       .where(eq(gear.id, input.gearId))
       .returning({ id: gear.id });
 
