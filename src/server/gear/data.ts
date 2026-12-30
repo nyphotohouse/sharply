@@ -1427,36 +1427,61 @@ export async function fetchOwnershipCopiesForUser(
     .orderBy(asc(ownershipCopies.createdAt), asc(ownershipCopies.id));
 }
 
-export async function countOwnershipCopies(
-  userId: string,
-  gearId: string,
-): Promise<number> {
-  const [row] = await db
-    .select({ value: count() })
-    .from(ownershipCopies)
-    .where(
-      and(
-        eq(ownershipCopies.userId, userId),
-        eq(ownershipCopies.gearId, gearId),
-      ),
-    );
-  return Number(row?.value ?? 0);
-}
+export type InsertOwnershipCopyResult =
+  | { status: "inserted"; copy: OwnershipCopyRow }
+  | { status: "not_owned" }
+  | { status: "limit_reached" };
 
-export async function insertOwnershipCopy(params: {
+/**
+ * Atomically locks the parent `ownerships` row, enforces the per-item copy
+ * limit, and inserts an additional owned copy.
+ */
+export async function insertOwnershipCopyWithinLimit(params: {
   userId: string;
   gearId: string;
   colorwayId: string | null;
-}): Promise<OwnershipCopyRow | null> {
-  const inserted = await db
-    .insert(ownershipCopies)
-    .values({
-      userId: params.userId,
-      gearId: params.gearId,
-      colorwayId: params.colorwayId,
-    })
-    .returning();
-  return inserted[0] ?? null;
+  maxTotalCopies: number;
+}): Promise<InsertOwnershipCopyResult> {
+  return db.transaction(async (tx) => {
+    const [ownership] = await tx
+      .select({ userId: ownerships.userId })
+      .from(ownerships)
+      .where(
+        and(
+          eq(ownerships.userId, params.userId),
+          eq(ownerships.gearId, params.gearId),
+        ),
+      )
+      .for("update");
+    if (!ownership) return { status: "not_owned" };
+
+    const [countRow] = await tx
+      .select({ value: count() })
+      .from(ownershipCopies)
+      .where(
+        and(
+          eq(ownershipCopies.userId, params.userId),
+          eq(ownershipCopies.gearId, params.gearId),
+        ),
+      );
+    // +1 for the primary ownership row.
+    const totalCopies = Number(countRow?.value ?? 0) + 1;
+    if (totalCopies >= params.maxTotalCopies) {
+      return { status: "limit_reached" };
+    }
+
+    const [inserted] = await tx
+      .insert(ownershipCopies)
+      .values({
+        userId: params.userId,
+        gearId: params.gearId,
+        colorwayId: params.colorwayId,
+      })
+      .returning();
+    if (!inserted) return { status: "not_owned" };
+
+    return { status: "inserted", copy: inserted };
+  });
 }
 
 export async function updateOwnershipCopyColorway(params: {

@@ -50,7 +50,6 @@ import {
   addOwnership as addOwnershipData,
   addToWishlist as addToWishlistData,
   countApprovedGearEditsByUser,
-  countOwnershipCopies,
   countPendingEditsForGear,
   createGearEditProposal,
   createReview as createReviewData,
@@ -91,7 +90,7 @@ import {
   hasOpenReviewFlag as hasOpenReviewFlagData,
   hasPendingEditsForGear,
   insertAuditLog as insertAuditLogData,
-  insertOwnershipCopy,
+  insertOwnershipCopyWithinLimit,
   insertRawSample,
   insertReviewFlag as insertReviewFlagData,
   isInWishlist as isInWishlistData,
@@ -541,28 +540,27 @@ export async function addOwnedGearCopy(body: unknown) {
   const colorwayId = input.colorwayId ?? null;
 
   await assertOwnedOrThrow(input.gearId, user.id);
+  await assertCollectionColorwayOrThrow(input.gearId, colorwayId);
 
-  // +1 for the primary ownership row.
-  const totalCopies = (await countOwnershipCopies(user.id, input.gearId)) + 1;
-  if (totalCopies >= MAX_OWNED_COPIES_PER_GEAR) {
+  const insertResult = await insertOwnershipCopyWithinLimit({
+    userId: user.id,
+    gearId: input.gearId,
+    colorwayId,
+    maxTotalCopies: MAX_OWNED_COPIES_PER_GEAR,
+  });
+  if (insertResult.status === "not_owned") {
+    throw ownershipNotFoundError();
+  }
+  if (insertResult.status === "limit_reached") {
     throw Object.assign(new Error("OWNED_COPY_LIMIT_REACHED"), {
       status: 400,
     });
   }
 
-  await assertCollectionColorwayOrThrow(input.gearId, colorwayId);
-
-  const inserted = await insertOwnershipCopy({
-    userId: user.id,
-    gearId: input.gearId,
-    colorwayId,
-  });
-  if (!inserted) throw ownershipNotFoundError();
-
   const item = await fetchOwnedGearItemForUser(
     user.id,
     input.gearId,
-    inserted.id,
+    insertResult.copy.id,
   );
   if (!item) throw ownershipNotFoundError();
 

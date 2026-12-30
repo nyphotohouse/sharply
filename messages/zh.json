@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "无法再添加一件",
     "collectionCopyRemoved": "已移除一件",
     "collectionCopyRemoveFailed": "无法移除该件",
+    "collectionRemoveCopy": "移除此件",
+    "collectionRemoveItem": "从收藏中移除",
     "collectionCopyLimitReached": "每件器材最多可记录 {max} 件",
     "actionsColumnLabel": "操作",
     "collectionEmptyMobileTitle": "尚未收集器材",

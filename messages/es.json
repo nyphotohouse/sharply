@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "No se pudo añadir otra unidad",
     "collectionCopyRemoved": "Unidad eliminada",
     "collectionCopyRemoveFailed": "No se pudo eliminar la unidad",
+    "collectionRemoveCopy": "Eliminar unidad",
+    "collectionRemoveItem": "Eliminar de la colección",
     "collectionCopyLimitReached": "Puedes registrar hasta {max} unidades de un artículo",
     "actionsColumnLabel": "Acciones",
     "collectionEmptyMobileTitle": "Todavía no hay equipo en la colección",

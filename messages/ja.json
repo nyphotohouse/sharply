@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "もう1台を追加できませんでした",
     "collectionCopyRemoved": "1台を削除しました",
     "collectionCopyRemoveFailed": "削除できませんでした",
+    "collectionRemoveCopy": "1台を削除",
+    "collectionRemoveItem": "コレクションから削除",
     "collectionCopyLimitReached": "1つの機材につき最大{max}台まで登録できます",
     "actionsColumnLabel": "操作",
     "collectionEmptyMobileTitle": "コレクションに機材がまだありません",

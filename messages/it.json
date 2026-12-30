@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "Impossibile aggiungere un'altra unità",
     "collectionCopyRemoved": "Unità rimossa",
     "collectionCopyRemoveFailed": "Impossibile rimuovere l'unità",
+    "collectionRemoveCopy": "Rimuovi unità",
+    "collectionRemoveItem": "Rimuovi dalla collezione",
     "collectionCopyLimitReached": "Puoi registrare fino a {max} unità di un articolo",
     "actionsColumnLabel": "Azioni",
     "collectionEmptyMobileTitle": "Non ci sono ancora elementi nella collezione",

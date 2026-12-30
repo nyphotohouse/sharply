@@ -10,10 +10,9 @@ const authMocks = vi.hoisted(() => ({
 }));
 
 const gearDataMocks = vi.hoisted(() => ({
-  countOwnershipCopies: vi.fn(),
   deleteOwnershipCopy: vi.fn(),
   fetchGearColorwaysByGearId: vi.fn(),
-  insertOwnershipCopy: vi.fn(),
+  insertOwnershipCopyWithinLimit: vi.fn(),
   isOwned: vi.fn(),
   promoteOldestOwnershipCopy: vi.fn(),
   updateOwnershipColorway: vi.fn(),
@@ -228,8 +227,10 @@ describe("owned gear copies", () => {
       user: { id: "user-1" },
     });
     gearDataMocks.isOwned.mockResolvedValue(true);
-    gearDataMocks.countOwnershipCopies.mockResolvedValue(0);
-    gearDataMocks.insertOwnershipCopy.mockResolvedValue({ id: "copy-1" });
+    gearDataMocks.insertOwnershipCopyWithinLimit.mockResolvedValue({
+      status: "inserted",
+      copy: { id: "copy-1" },
+    });
     ownedItemMocks.fetchOwnedGearItemForUser.mockResolvedValue({
       id: "gear-1",
       ownershipCopyId: "copy-1",
@@ -242,10 +243,11 @@ describe("owned gear copies", () => {
   it("adds an extra copy of owned gear", async () => {
     const result = await addOwnedGearCopy({ gearId: "gear-1" });
 
-    expect(gearDataMocks.insertOwnershipCopy).toHaveBeenCalledWith({
+    expect(gearDataMocks.insertOwnershipCopyWithinLimit).toHaveBeenCalledWith({
       userId: "user-1",
       gearId: "gear-1",
       colorwayId: null,
+      maxTotalCopies: MAX_OWNED_COPIES_PER_GEAR,
     });
     expect(ownedItemMocks.fetchOwnedGearItemForUser).toHaveBeenCalledWith(
       "user-1",
@@ -263,18 +265,27 @@ describe("owned gear copies", () => {
     await expect(addOwnedGearCopy({ gearId: "gear-1" })).rejects.toMatchObject(
       { message: "OWNERSHIP_NOT_FOUND", status: 404 },
     );
-    expect(gearDataMocks.insertOwnershipCopy).not.toHaveBeenCalled();
+    expect(gearDataMocks.insertOwnershipCopyWithinLimit).not.toHaveBeenCalled();
+  });
+
+  it("reports not found if ownership disappears before the transactional insert", async () => {
+    gearDataMocks.insertOwnershipCopyWithinLimit.mockResolvedValue({
+      status: "not_owned",
+    });
+
+    await expect(addOwnedGearCopy({ gearId: "gear-1" })).rejects.toMatchObject(
+      { message: "OWNERSHIP_NOT_FOUND", status: 404 },
+    );
   });
 
   it("enforces the per-item copy limit including the primary copy", async () => {
-    gearDataMocks.countOwnershipCopies.mockResolvedValue(
-      MAX_OWNED_COPIES_PER_GEAR - 1,
-    );
+    gearDataMocks.insertOwnershipCopyWithinLimit.mockResolvedValue({
+      status: "limit_reached",
+    });
 
     await expect(addOwnedGearCopy({ gearId: "gear-1" })).rejects.toMatchObject(
       { message: "OWNED_COPY_LIMIT_REACHED", status: 400 },
     );
-    expect(gearDataMocks.insertOwnershipCopy).not.toHaveBeenCalled();
   });
 
   it("validates the colorway of a new copy", async () => {
@@ -287,7 +298,7 @@ describe("owned gear copies", () => {
     ).rejects.toMatchObject({
       message: "OWNERSHIP_COLORWAY_FRONT_IMAGE_REQUIRED",
     });
-    expect(gearDataMocks.insertOwnershipCopy).not.toHaveBeenCalled();
+    expect(gearDataMocks.insertOwnershipCopyWithinLimit).not.toHaveBeenCalled();
   });
 
   it("removes an extra copy and returns the remaining copies", async () => {

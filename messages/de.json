@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "Weiteres Exemplar konnte nicht hinzugefügt werden",
     "collectionCopyRemoved": "Exemplar entfernt",
     "collectionCopyRemoveFailed": "Exemplar konnte nicht entfernt werden",
+    "collectionRemoveCopy": "Exemplar entfernen",
+    "collectionRemoveItem": "Aus Sammlung entfernen",
     "collectionCopyLimitReached": "Du kannst bis zu {max} Exemplare eines Artikels erfassen",
     "actionsColumnLabel": "Aktionen",
     "collectionEmptyMobileTitle": "Noch keine Ausrüstung in der Sammlung",

@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "Failed to add another copy",
     "collectionCopyRemoved": "Copy removed",
     "collectionCopyRemoveFailed": "Failed to remove copy",
+    "collectionRemoveCopy": "Remove copy",
+    "collectionRemoveItem": "Remove from collection",
     "collectionCopyLimitReached": "You can track up to {max} copies of an item",
     "actionsColumnLabel": "Actions",
     "collectionEmptyMobileTitle": "No gear in collection yet",

@@ -38,6 +38,7 @@ import { WishlistGearCard } from "~/app/[locale]/(pages)/u/_components/wishlist-
 import { auth } from "~/auth";
 import { Button } from "~/components/ui/button";
 import { UserAvatar } from "~/components/ui/user-avatar";
+import { getOwnedCopyKey } from "~/lib/collection/owned-copies";
 import { GetGearDisplayName } from "~/lib/gear/naming";
 import { getGearDisplayImageUrl } from "~/lib/gear/display-image";
 import { getBrandNameById } from "~/lib/mapping/brand-map";
@@ -201,7 +202,7 @@ export default async function UserProfilePage({
                   <div className="grid grid-cols-1 gap-1">
                     {sortedOwnedItems.map((item) => (
                       <GearCard
-                        key={item.id}
+                        key={getOwnedCopyKey(item)}
                         item={item}
                         market={market}
                         exchangeRates={exchangeRates}

@@ -1427,6 +1427,8 @@
     "collectionCopyAddFailed": "Impossible d’ajouter un autre exemplaire",
     "collectionCopyRemoved": "Exemplaire supprimé",
     "collectionCopyRemoveFailed": "Impossible de supprimer l’exemplaire",
+    "collectionRemoveCopy": "Supprimer l’exemplaire",
+    "collectionRemoveItem": "Retirer de la collection",
     "collectionCopyLimitReached": "Vous pouvez suivre jusqu’à {max} exemplaires d’un article",
     "actionsColumnLabel": "Actions",
     "collectionEmptyMobileTitle": "Aucun matériel dans la collection pour le moment",

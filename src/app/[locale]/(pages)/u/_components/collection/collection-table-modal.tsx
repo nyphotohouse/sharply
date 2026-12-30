@@ -272,9 +272,10 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
     sortCollectionItems(items),
   );
   const [itemsPropSnapshot, setItemsPropSnapshot] = useState(items);
-  // Busy-state sets are keyed by owned-copy key (see getOwnedCopyKey), not gear id,
-  // because one gear item can appear as several copies.
-  const [removingGearItemIds, setRemovingGearItemIds] = useState<Set<string>>(
+  // Removal busy-state is keyed by gear id so concurrent removals/promotions
+  // on sibling copies of the same item cannot race on stale copy ids.
+  // Colorway updates stay keyed by owned-copy key (see getOwnedCopyKey).
+  const [removingGearIds, setRemovingGearIds] = useState<Set<string>>(
     new Set(),
   );
   const [updatingColorwayGearItemIds, setUpdatingColorwayGearItemIds] =
@@ -304,18 +305,18 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
     setItemsState(sortCollectionItems(items));
   };
 
-  const addRemovingId = (gearItemId: string) => {
-    setRemovingGearItemIds((previousIds) => {
+  const addRemovingGearId = (gearId: string) => {
+    setRemovingGearIds((previousIds) => {
       const nextIds = new Set(previousIds);
-      nextIds.add(gearItemId);
+      nextIds.add(gearId);
       return nextIds;
     });
   };
 
-  const removeRemovingId = (gearItemId: string) => {
-    setRemovingGearItemIds((previousIds) => {
+  const removeRemovingGearId = (gearId: string) => {
+    setRemovingGearIds((previousIds) => {
       const nextIds = new Set(previousIds);
-      nextIds.delete(gearItemId);
+      nextIds.delete(gearId);
       return nextIds;
     });
   };
@@ -374,8 +375,7 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
   };
 
   const handleRemoveCopy = async (item: GearItem) => {
-    const copyKey = getOwnedCopyKey(item);
-    addRemovingId(copyKey);
+    addRemovingGearId(item.id);
     try {
       const result = await actionRemoveOwnedGearCopy({
         gearId: item.id,
@@ -395,12 +395,12 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
     } catch {
       toast.error(t("collectionCopyRemoveFailed"));
     } finally {
-      removeRemovingId(copyKey);
+      removeRemovingGearId(item.id);
     }
   };
 
   const handleUndo = async (item: GearItem) => {
-    addRemovingId(getOwnedCopyKey(item));
+    addRemovingGearId(item.id);
     const itemDisplayName = getToastDisplayName(item);
 
     const undoPromise = actionToggleOwnership(item.slug, "add");
@@ -414,19 +414,20 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
       await undoPromise;
       startTransition(() => router.refresh());
     } finally {
-      removeRemovingId(getOwnedCopyKey(item));
+      removeRemovingGearId(item.id);
     }
   };
 
   const handleRemove = async (item: GearItem) => {
+    if (removingGearIds.has(item.id)) return;
+
     if ((copyCountByGearId.get(item.id) ?? 1) > 1) {
       await handleRemoveCopy(item);
       return;
     }
 
     // Last remaining copy: remove ownership entirely.
-    const copyKey = getOwnedCopyKey(item);
-    addRemovingId(copyKey);
+    addRemovingGearId(item.id);
     const itemDisplayName = getToastDisplayName(item);
 
     const removePromise = actionToggleOwnership(item.slug, "remove");
@@ -451,7 +452,7 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
       );
       startTransition(() => router.refresh());
     } finally {
-      removeRemovingId(copyKey);
+      removeRemovingGearId(item.id);
     }
   };
 
@@ -542,12 +543,15 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
                     (colorway) => colorway.id === selectedColorwayId,
                   ) ?? null;
                 const copyKey = getOwnedCopyKey(item);
+                const copyCount = copyCountByGearId.get(item.id) ?? 1;
+                const isGearRemoving = removingGearIds.has(item.id);
                 const isCopyBusy =
-                  removingGearItemIds.has(copyKey) ||
-                  updatingColorwayGearItemIds.has(copyKey);
-                const isAtCopyLimit =
-                  (copyCountByGearId.get(item.id) ?? 1) >=
-                  MAX_OWNED_COPIES_PER_GEAR;
+                  isGearRemoving || updatingColorwayGearItemIds.has(copyKey);
+                const isAtCopyLimit = copyCount >= MAX_OWNED_COPIES_PER_GEAR;
+                const removeLabel =
+                  copyCount > 1
+                    ? t("collectionRemoveCopy")
+                    : t("collectionRemoveItem");
 
                 return (
                   <TableRow key={copyKey} className="group">
@@ -571,7 +575,7 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
                                 : value,
                             )
                           }
-                          disabled={updatingColorwayGearItemIds.has(copyKey)}
+                          disabled={isCopyBusy}
                         >
                           <SelectTrigger
                             size="sm"
@@ -603,13 +607,15 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                      <div className="flex items-center gap-1 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => void addCopy(item, null)}
                           disabled={
-                            isAtCopyLimit || addingCopyGearIds.has(item.id)
+                            isAtCopyLimit ||
+                            isGearRemoving ||
+                            addingCopyGearIds.has(item.id)
                           }
                           aria-label={t("collectionAddCopy")}
                           title={
@@ -627,6 +633,8 @@ export function CollectionTableModal(props: CollectionTableModalProps) {
                           size="sm"
                           onClick={() => handleRemove(item)}
                           disabled={isCopyBusy}
+                          aria-label={removeLabel}
+                          title={removeLabel}
                         >
                           <TrashIcon className="h-4 w-4" />
                         </Button>
