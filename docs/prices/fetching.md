@@ -153,6 +153,9 @@ scheduled batch history.
 
 ## Mapping changes and history
 
+Rebuilding the used-price projection preserves the catalog item's last-updated
+timestamp. Pricing freshness comes from the timestamps in the pricing data.
+
 - Removing a mapping with zero observations permanently deletes it.
 - Removing a mapping with history archives it by disabling it. Archived
   mappings are hidden from the main list and can be restored.
